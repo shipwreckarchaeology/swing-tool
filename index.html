@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>スイングトレード統ツール v10</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Sans", "Meiryo", "Noto Sans JP", sans-serif; color: #333; padding: 0; min-height: 100vh; transition: background 0.4s ease; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 16px; }
+
+  .mode-header { position: sticky; top: 0; z-index: 100; padding: 12px 16px; margin-bottom: 16px; border-radius: 0 0 16px 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); transition: all 0.4s ease; }
+  .mode-header.watch-mode { background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); }
+  .mode-header.hold-mode { background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%); }
+  .mode-header.tenbag-mode { background: linear-gradient(135deg, #065f46 0%, #059669 100%); }
+  .mode-switcher { display: flex; justify-content: center; gap: 0; background: rgba(255,255,255,0.15); border-radius: 12px; padding: 4px; max-width: 640px; margin: 0 auto; backdrop-filter: blur(8px); }
+  .mode-btn { flex: 1; padding: 10px 16px; border: none; border-radius: 10px; font-size: 0.85rem; font-weight: 700; cursor: pointer; background: transparent; color: rgba(255,255,255,0.7); transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .mode-btn.active { background: rgba(255,255,255,0.95); color: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .mode-btn:hover:not(.active) { color: #fff; background: rgba(255,255,255,0.1); }
+  .app-title { text-align: center; color: #fff; margin-top: 10px; font-size: 1.1rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .app-subtitle { text-align: center; color: rgba(255,255,255,0.75); font-size: 0.78rem; margin-top: 3px; margin-bottom: 4px; }
+
+  body.watch-theme { background: #eef4fb; }
+  body.watch-theme .panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(37,99,235,0.08); padding: 16px; margin-bottom: 14px; border: 1px solid #dbeafe; }
+  body.watch-theme .panel h3 { color: #1e3a5f; font-size: 0.95rem; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  body.watch-theme .btn-primary { background: #2563eb; color: #fff; }
+  body.watch-theme .btn-primary:hover { background: #1d4ed8; }
+  body.watch-theme .btn-secondary { background: #64748b; color: #fff; }
+  body.watch-theme .badge { background: #dbeafe; color: #1e40af; }
+  body.watch-theme .tab-btn.active { background: #2563eb; color: #fff; }
+  body.watch-theme .score-bar-fill { background: #2563eb; }
+
+  body.hold-theme { background: #fdf2f2; }
+  body.hold-theme .panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(220,38,38,0.08); padding: 16px; margin-bottom: 14px; border: 1px solid #fecaca; }
+  body.hold-theme .panel h3 { color: #7f1d1d; font-size: 0.95rem; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  body.hold-theme .btn-primary { background: #dc2626; color: #fff; }
+  body.hold-theme .btn-primary:hover { background: #b91c1c; }
+  body.hold-theme .btn-secondary { background: #9a3412; color: #fff; }
+  body.hold-theme .badge { background: #fecaca; color: #991b1b; }
+  body.hold-theme .tab-btn.active { background: #dc2626; color: #fff; }
+  body.hold-theme .score-bar-fill { background: #dc2626; }
+
+  body.tenbag-theme { background: #ecfdf5; }
+  body.tenbag-theme .panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(5,150,105,0.08); padding: 16px; margin-bottom: 14px; border: 1px solid #a7f3d0; }
+  body.tenbag-theme .panel h3 { color: #065f46; font-size: 0.95rem; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  body.tenbag-theme .btn-primary { background: #059669; color: #fff; }
+  body.tenbag-theme .btn-primary:hover { background: #047857; }
+  body.tenbag-theme .btn-secondary { background: #0f766e; color: #fff; }
+  body.tenbag-theme .badge { background: #a7f3d0; color: #065f46; }
+  body.tenbag-theme .tab-btn.active { background: #059669; color: #fff; }
+  body.tenbag-theme .score-bar-fill { background: #059669; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .btn { border: none; padding: 8px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-small { padding: 5px 12px; font-size: 0.76rem; }
+  .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.74rem; font-weight: 600; }
+
+  .sub-tabs { display: flex; gap: 3px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn { padding: 7px 16px; border-radius: 8px; background: #e2e8f0; color: #475569; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+  .tab-btn:hover { background: #cbd5e1; }
+  .tab-pane { display: none; } .tab-pane.active { display: block; }
+
+  /* 監視モード：業種別セクション */
+  .sector-section { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(37,99,235,0.08); padding: 16px; margin-bottom: 14px; border: 1px solid #dbeafe; }
+  .sector-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; }
+  .sector-title { font-size: 1.05rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+  .sector-status { font-size: 0.72rem; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
+  .sector-status.ok { background: #d1fae5; color: #065f46; }
+  .sector-status.warn { background: #fef3c7; color: #92400e; }
+  .sector-status.empty { background: #fee2e2; color: #991b1b; }
+  .sector-count { font-size: 0.78rem; color: #64748b; font-weight: 600; }
+  .sector-desc { font-size: 0.78rem; color: #64748b; margin-bottom: 10px; line-height: 1.5; }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .stock-card { background: #f8fafc; border-radius: 10px; padding: 14px; border-left: 4px solid #cbd5e1; transition: transform 0.15s; }
+  .stock-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .grade-sx  { border-left-color: #7c3aed !important; } .grade-sss { border-left-color: #dc2626 !important; }
+  .grade-ss  { border-left-color: #ea580c !important; } .grade-s   { border-left-color: #ca8a04 !important; }
+  .grade-a   { border-left-color: #16a34a !important; } .grade-b   { border-left-color: #2563eb !important; }
+  .grade-c   { border-left-color: #64748b !important; }
+  .grade-badge { font-size: 0.75rem; font-weight: 800; padding: 2px 10px; border-radius: 10px; color: #fff; min-width: 36px; text-align: center; }
+  .grade-badge.grade-sx  { background: #7c3aed; } .grade-badge.grade-sss { background: #dc2626; }
+  .grade-badge.grade-ss  { background: #ea580c; } .grade-badge.grade-s   { background: #ca8a04; }
+  .grade-badge.grade-a   { background: #16a34a; } .grade-badge.grade-b   { background: #2563eb; }
+  .grade-badge.grade-c   { background: #64748b; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .code-name { font-weight: 700; font-size: 0.95rem; color: #1e293b; }
+  .market-tag { font-size: 0.65rem; padding: 2px 7px; border-radius: 8px; background: #e2e8f0; color: #64748b; font-weight: 600; }
+  .price-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .current-price { font-size: 1.1rem; font-weight: 700; color: #1e293b; }
+  .change { font-size: 0.8rem; font-weight: 600; }
+  .change.up { color: #dc2626; } .change.down { color: #2563eb; }
+  .score-section { margin: 6px 0; }
+  .score-label { display: flex; justify-content: space-between; font-size: 0.74rem; color: #64748b; margin-bottom: 2px; }
+  .score-bar-bg { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .target-row { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+  .target-chip { background: #fff; padding: 3px 7px; border-radius: 5px; font-size: 0.7rem; border: 1px solid #e2e8f0; }
+  .target-chip .label { color: #94a3b8; font-size: 0.65rem; } .target-chip .value { font-weight: 700; color: #1e293b; }
+  .gc-badge { font-size: 0.68rem; padding: 1px 6px; border-radius: 8px; font-weight: 700; margin-left: 4px; }
+  .gc-badge.near { background: #fef9c3; color: #854d0e; }
+  .gc-badge.crossed { background: #d1fae5; color: #065f46; }
+  .gc-badge.far { background: #f1f5f9; color: #94a3b8; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  .form-grid label { display: block; font-size: 0.76rem; color: #475569; font-weight: 600; margin-bottom: 3px; }
+  .form-grid input, .form-grid select { width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.84rem; }
+  .form-actions { margin-top: 12px; display: flex; gap: 8px; }
+  .alert-box { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.84rem; }
+  .alert-gc { background: #fef9c3; border: 1px solid #facc15; color: #854d0e; }
+  .note { font-size: 0.72rem; color: #94a3b8; margin-top: 14px; text-align: center; }
+  .mode-section { display: none; } .mode-section.active { display: block; }
+
+  /* ════════════════════════════════════════════════════════════
+     保有モード計算ツール
+     ═════════════════════════════════════════════════════════ */
+  .calc-panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(220,38,38,0.08); padding: 20px; margin-bottom: 14px; border: 1px solid #fecaca; }
+  body.watch-theme .calc-panel { border-color: #dbeafe; box-shadow: 0 1px 4px rgba(37,99,235,0.08); }
+  .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .calc-grid { grid-template-columns: 1fr; } }
+  .calc-box { background: #f8fafc; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0; }
+  .calc-box h4 { font-size: 0.9rem; color: #1e293b; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .calc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .calc-row label { font-size: 0.78rem; color: #475569; font-weight: 600; min-width: 110px; }
+  .calc-row input { flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
+  .calc-arrow { text-align: center; font-size: 1.4rem; color: #94a3b8; margin: 8px 0; }
+  .calc-result { background: #fff; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0; margin-top: 10px; }
+  .calc-result-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+  .calc-result-row:last-child { border-bottom: none; }
+  .calc-result-label { color: #64748b; } .calc-result-value { font-weight: 700; color: #1e293b; }
+  .calc-result-value.profit { color: #dc2626; } .calc-result-value.loss { color: #2563eb; }
+  .calc-result-value.big { font-size: 1.1rem; }
+  .calc-hint { font-size: 0.75rem; color: #94a3b8; margin-top: 10px; line-height: 1.6; }
+  .quick-calc { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .quick-calc button { padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; font-size: 0.74rem; cursor: pointer; transition: all 0.2s; }
+  .quick-calc button:hover { background: #f1f5f9; }
+  .hold-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+  .hold-table th, .hold-table td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: center; }
+  .hold-table th { background: #f8fafc; font-weight: 600; color: #64748b; font-size: 0.78rem; }
+  .hold-table td { font-weight: 600; }
+  .hold-table td.profit { color: #dc2626; } .hold-table td.loss { color: #2563eb; }
+  .hold-table input { width: 90px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.8rem; text-align: right; }
+  .hold-table .stock-name { text-align: left; font-weight: 700; }
+  .frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+  .frame-card { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .frame-card h4 { font-size: 0.85rem; margin-bottom: 8px; color: #1e293b; }
+  .frame-row { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 3px 0; border-bottom: 1px solid #f1f5f9; }
+  .frame-row:last-child { border-bottom: none; } .frame-label { color: #64748b; } .frame-value { font-weight: 600; }
+
+  /* ════════════════════════════════════════════════════════════
+     テンバガーモード
+     ══════════════════════════════════════════════════════════ */
+  .tb-card { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(5,150,105,0.08); padding: 16px; margin-bottom: 14px; border: 1px solid #a7f3d0; border-left: 4px solid #10b981; transition: transform 0.15s; }
+  .tb-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(5,150,105,0.12); }
+  .tb-grade-tx { border-left-color: #7c3aed !important; }
+  .tb-grade-ts { border-left-color: #dc2626 !important; }
+  .tb-grade-ta { border-left-color: #ea580c !important; }
+  .tb-grade-tb { border-left-color: #ca8a04 !important; }
+  .tb-grade-tc { border-left-color: #2563eb !important; }
+  .tb-grade-badge { font-size: 0.75rem; font-weight: 800; padding: 2px 10px; border-radius: 10px; color: #fff; min-width: 36px; text-align: center; }
+  .tb-grade-badge.tb-grade-tx { background: #7c3aed; }
+  .tb-grade-badge.tb-grade-ts { background: #dc2626; }
+  .tb-grade-badge.tb-grade-ta { background: #ea580c; }
+  .tb-grade-badge.tb-grade-tb { background: #ca8a04; }
+  .tb-grade-badge.tb-grade-tc { background: #2563eb; }
+  .tb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .tb-name { font-weight: 700; font-size: 1rem; color: #1e293b; }
+  .tb-theme { font-size: 0.72rem; padding: 2px 8px; border-radius: 8px; background: #ecfdf5; color: #065f46; font-weight: 600; }
+  .tb-potential { font-size: 0.85rem; color: #059669; font-weight: 700; margin: 6px 0; }
+  .tb-detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+  .tb-detail-item { background: #f8fafc; padding: 8px 10px; border-radius: 6px; font-size: 0.78rem; }
+  .tb-detail-item .label { color: #94a3b8; font-size: 0.7rem; display: block; margin-bottom: 2px; }
+  .tb-detail-item .value { font-weight: 700; color: #1e293b; }
+  .tb-score-breakdown { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+  .tb-score-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-size: 0.75rem; }
+  .tb-score-row .label { color: #64748b; } .tb-score-row .score { font-weight: 700; color: #059669; }
+  .tb-timeline { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .tb-timeline-chip { background: #ecfdf5; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; color: #065f46; font-weight: 600; }
+  .tb-mcap-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; margin-left: 6px; }
+  .tb-mcap-micro { background: #fef3c7; color: #92400e; }
+  .tb-mcap-small { background: #dbeafe; color: #1e40af; }
+  .tb-mcap-mid { background: #e9d5ff; color: #6b21a8; }
+  .tb-mcap-large { background: #e2e8f0; color: #475569; }
+
+  .tb-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  .tb-filter-bar select { padding: 6px 12px; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.84rem; background: #fff; color: #065f46; }
+
+  @media (max-width: 640px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .hold-table { font-size: 0.75rem; }
+    .hold-table input { width: 70px; }
+    .tb-detail-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body class="watch-theme">
+
+<div class="mode-header watch-mode" id="modeHeader">
+  <div class="mode-switcher">
+    <button class="mode-btn active" id="btnWatchMode" onclick="switchMode('watch')">👁 監視</button>
+    <button class="mode-btn" id="btnHoldMode" onclick="switchMode('hold')">💰 保有</button>
+    <button class="mode-btn" id="btnTenbagMode" onclick="switchMode('tenbag')">🚀 テンバガー</button>
+  </div>
+  <div class="app-title" id="appTitle">押し目買い監視ツール</div>
+  <div class="app-subtitle" id="appSubtitle">業種別スクロール + GC検出 + 押し目スコア</div>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════
+     監視モード v9: 業種別スクロール表示
+     ═══════════════════════════════════════════════════════════ -->
+<div class="mode-section active" id="watchMode">
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="refreshWatch()">🔄 株価更新</button>
+    <button class="btn btn-secondary" onclick="fetchApiData()">🔄 サーバー期</button>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none;" onchange="handleJsonFile(event)">
+    <button class="btn btn-secondary btn-small" onclick="document.getElementById('jsonFileInput').click()">📂 ファイル選択</button>
+    <span class="badge" id="watchStockCount">登録銘柄</span>
+    <span class="badge" id="watchDate"></span>
+    <span class="badge" id="jsonStatus" style="display:none;"></span>
+    <button class="btn btn-secondary btn-small" onclick="toggleWatchLegend()">📖 判定の仕組み</button>
+  </div>
+
+  <div class="panel" id="watchLegend" style="display:none;">
+    <h3>押し目買いスコア + GC検出の仕組み（合計110点）</h3>
+    <div style="font-size:0.8rem;color:#64748b;line-height:1.7;">
+      <b>① 移動平均乖離</b>（25点）：25日線より▲5%以上乖離で満点<br>
+      <b>② RSI</b>（20点）：RSI 20以下で満点<br>
+      <b>③ ボリンジャーバンド位置</b>（20点）：下限5%以内で満点<br>
+      <b>④ 直近高値下落率</b>（20点）：業種別設定範囲内で大幅下落<br>
+      <b>⑤ 出来高スパイク</b>（15点）：直近5日平均が20日平均の2倍以上<br>
+      <b>⑥ ゴールデンクロス</b>（10点）：🌟 GC発生+10点 / ⭐ GC間近+5点<br>
+      <b>SABC判定:</b> SX(90〜110) / SSS(85〜89) / SS(80〜84) / S(75〜79) / A(60〜74) / B(40〜59) / C(25〜39)
+    </div>
+  </div>
+
+  <div class="sub-tabs">
+    <button class="tab-btn active" onclick="switchWatchTab('watch-sectors')">🏭 業種別一覧</button>
+    <button class="tab-btn" onclick="switchWatchTab('watch-backtest')">📊 S判定バックテスト</button>
+    <button class="tab-btn" onclick="switchWatchTab('watch-add')">➕ 銘柄追加</button>
+  </div>
+
+  <div class="tab-pane active" id="watch-sectors">
+    <div id="sectorContainer"></div>
+  </div>
+
+  <div class="tab-pane" id="watch-backtest">
+    <div class="panel">
+      <h3>📈 S判定銘柄のバックテスト結果</h3>
+      <p style="font-size:0.8rem;color:#64748b;margin-bottom:10px;">S判定（スコア75点以上）が発生した過去のシグナルと、その後のパフォーマンスを検証。</p>
+      <div id="backtestTableContainer"></div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="watch-add">
+    <div class="panel">
+      <h3>➕ 監視銘柄を追加</h3>
+      <div class="form-grid">
+        <div><label>証券コード</label><input type="text" id="wCode" placeholder="6947"></div>
+        <div><label>銘柄名</label><input type="text" id="wName" placeholder="図研"></div>
+        <div><label>市場</label><select id="wMarket"><option value="prime">東証プライム</option><option value="standard">東証スタンダード</option><option value="growth">東証グロース</option><option value="mothers">マザーズ</option></select></div>
+        <div><label>業種グループ</label><select id="wSectorGroup"><option value="tech">テック・IT</option><option value="semi">半導体・電子部品</option><option value="auto">自動車・輸送機</option><option value="machinery">機械・重工業</option><option value="finance">金融</option><option value="energy">エネルギー・資源</option><option value="shipping">海運・海洋・物流</option><option value="trading">商社・卸売</option><option value="food">食品・消費財</option><option value="retail">小売・サービス</option><option value="materials">素材・化学</option><option value="pharma">医薬品</option><option value="realestate">不動産</option><option value="construction">建設</option></select></div>
+        <div><label>目標買い値</label><input type="number" id="wBuy" placeholder="4500"></div>
+        <div><label>目標売り値</label><input type="number" id="wSell" placeholder="5500"></div>
+        <div><label>決算日</label><input type="date" id="wEarnings"></div>
+        <div><label>保有株数</label><input type="number" id="wShares" placeholder="0"></div>
+        <div><label>取得単単価（円）</label><input type="number" id="wCost" placeholder="0"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addWatchStock()">登録</button><button class="btn btn-secondary" onclick="resetWatchStocks()">初期化</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     保有モード v8: 計算ツール
+     ═════════════════════════════════════════════════════════ -->
+<div class="mode-section" id="holdMode">
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="refreshHold()">🔄 更新</button>
+    <span class="badge" id="holdingsCount">保有: 3銘柄</span>
+    <span class="badge" id="holdDate"></span>
+  </div>
+  <div class="sub-tabs">
+    <button class="tab-btn active" onclick="switchHoldTab('hold-table')">📋 保有一覧</button>
+    <button class="tab-btn" onclick="switchHoldTab('hold-calc')">🧮 計算ツール</button>
+    <button class="tab-btn" onclick="switchHoldTab('hold-settings')">⚙ 設定</button>
+    <button class="tab-btn" onclick="switchHoldTab('hold-add')">➕ 追加</button>
+  </div>
+
+  <div class="tab-pane active" id="hold-table">
+    <div class="calc-panel">
+      <h3>📋 保有銘柄一覧</h3>
+      <p style="font-size:0.8rem;color:#64748b;margin-bottom:10px;">現在値・逆指値は直接入力して編集できます。Enterキーまたは「計算」ボタンで自動計算されます。</p>
+      <div style="overflow-x:auto;">
+        <table class="hold-table" id="holdingsTable">
+          <tr><th>銘柄</th><th>買値(円)</th><th>現在値(円)</th><th>含み益(%)</th><th>含み益(円)</th><th>逆指値(円)</th><th>逆指値時利益(%)</th><th>逆指値時利益(円)</th><th>株数</th></tr>
+        </table>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="recalcHoldingsTable()">🧮 一括計算</button><button class="btn btn-secondary" onclick="resetHoldings()">初期化</button></div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="hold-calc">
+    <div class="calc-panel">
+      <h3>🧮 計算ツール（Excel表計算的）</h3>
+      <p style="font-size:0.8rem;color:#64748b;margin-bottom:14px;">価格を入れると％が出る。％を入れると価格が出る。双方向で計算できます。</p>
+      <div class="calc-grid">
+        <div class="calc-box">
+          <h4>📥 価格を入れる → ％が出る</h4>
+          <div class="calc-row"><label>買値（円）</label><input type="number" id="calcBuyPrice" placeholder="4692" oninput="calcPriceToPct()"></div>
+          <div class="calc-row"><label>現在値（円）</label><input type="number" id="calcCurrentPrice" placeholder="5780" oninput="calcPriceToPct()"></div>
+          <div class="calc-row"><label>逆指値（円）</label><input type="number" id="calcTrailPrice" placeholder="5530" oninput="calcPriceToPct()"></div>
+          <div class="calc-arrow">⬇️</div>
+          <div class="calc-result">
+            <div class="calc-result-row"><span class="calc-result-label">現在値は買値から</span><span class="calc-result-value" id="resCurrentFromBuy">--</span></div>
+            <div class="calc-result-row"><span class="calc-result-label">逆指値は買値から</span><span class="calc-result-value" id="resTrailFromBuy">--</span></div>
+            <div class="calc-result-row"><span class="calc-result-label">逆指値は現在値から</span><span class="calc-result-value" id="resTrailFromCurrent">--</span></div>
+            <div class="calc-result-row"><span class="calc-result-label">逆指値までの下落</span><span class="calc-result-value" id="resTrailDrop">--</span></div>
+          </div>
+          <div class="quick-calc"><span style="font-size:0.75rem;color:#64748b;">買値クイック:</span><button onclick="setCalcBuy(4692)">図研</button><button onclick="setCalcBuy(18500)">信越化学</button><button onclick="setCalcBuy(1380)">日本郵政</button></div>
+        </div>
+        <div class="calc-box">
+          <h4>📤 ％を入れる → 価格が出る</h4>
+          <div class="calc-row"><label>買値（円）</label><input type="number" id="calcBuyPrice2" placeholder="4692" oninput="calcPctToPrice()"></div>
+          <div class="calc-row"><label>現在値（円）</label><input type="number" id="calcCurrentPrice2" placeholder="5780" oninput="calcPctToPrice()"></div>
+          <div class="calc-row"><label>買値からの％</label><input type="number" id="calcPctFromBuy" placeholder="17.86" step="0.01" oninput="calcPctToPrice()"></div>
+          <div class="calc-row"><label>現在値からの％</label><input type="number" id="calcPctFromCurrent" placeholder="-4.33" step="0.01" oninput="calcPctToPrice()"></div>
+          <div class="calc-arrow">⬇️</div>
+          <div class="calc-result">
+            <div class="calc-result-row"><span class="calc-result-label">買値からの％の価格</span><span class="calc-result-value big" id="resPriceFromBuyPct">--</span></div>
+            <div class="calc-result-row"><span class="calc-result-label">現在値からの％の価格</span><span class="calc-result-value big" id="resPriceFromCurrentPct">--</span></div>
+            <div class="calc-result-row"><span class="calc-result-label">両方入力時の価格</span><span class="calc-result-value big profit" id="resPriceCombined">--</span></div>
+          </div>
+          <div class="quick-calc"><span style="font-size:0.75rem;color:#64748b;">％クイック:</span><button onclick="setCalcPct(20)">+20%</button><button onclick="setCalcPct(17.86)">+17.86%</button><button onclick="setCalcPct(-4.33)">-4.33%</button><button onclick="setCalcPct(-5)">-5%</button></div>
+        </div>
+      </div>
+      <div class="calc-hint"><b>使い方:</b><br>① 左側に買値・現在値・逆指値を入れると、自動に％が計算されます。<br>② 右側に買値（または現在値）と％を入れると、逆指値の価格が計算されます。<br>③ 両方入力した場合、右下の「両方入力時の価格」に両方から計算した価格が表示されます。</div>
+    </div>
+    <div class="calc-panel">
+      <h3>🎯 トレール計算</h3>
+      <div class="calc-grid">
+        <div class="calc-box">
+          <h4>高値からのトレイル幅で逆指値計算</h4>
+          <div class="calc-row"><label>前回高値（円）</label><input type="number" id="calcHigh" placeholder="5850" oninput="calcTrail()"></div>
+          <div class="calc-row"><label>トレイル幅（%）</label><input type="number" id="calcTrailPct" placeholder="7" step="0.5" oninput="calcTrail()"></div>
+          <div class="calc-arrow">⬇️</div>
+          <div class="calc-result">
+            <div class="calc-result-row"><span class="calc-result-label">逆指値価格</span><span class="calc-result-value big" id="resTrailPrice">--</span></div>
+            <div class="calc-result-row"><span class="calc-result-label">高値からの下落額</span><span class="calc-result-value" id="resTrailDropAmt">--</span></div>
+          </div>
+          <div class="quick-calc"><span style="font-size:0.75rem;color:#64748b;">幅クイック:</span><button onclick="document.getElementById('calcTrailPct').value=3;calcTrail()">3%</button><button onclick="document.getElementById('calcTrailPct').value=5;calcTrail()">5%</button><button onclick="document.getElementById('calcTrailPct').value=7;calcTrail()">7%</button><button onclick="document.getElementById('calcTrailPct').value=10;calcTrail()">10%</button></div>
+        </div>
+        <div class="calc-box">
+          <h4>利益率から逆指値を逆算</h4>
+          <div class="calc-row"><label>買値（円）</label><input type="number" id="calcBuyPrice3" placeholder="4692" oninput="calcTargetFromProfit()"></div>
+          <div class="calc-row"><label>目標利益率（%）</label><input type="number" id="calcTargetProfit" placeholder="17.86" step="0.01" oninput="calcTargetFromProfit()"></div>
+          <div class="calc-arrow">⬇️</div>
+          <div class="calc-result">
+            <div class="calc-result-row"><span class="calc-result-label">逆指値に設定すべき価格</span><span class="calc-result-value big profit" id="resTargetPrice">--</span></div>
+          </div>
+          <div class="quick-calc"><span style="font-size:0.75rem;color:#64748b;">利益率クイック:</span><button onclick="document.getElementById('calcTargetProfit').value=15;calcTargetFromProfit()">+15%</button><button onclick="document.getElementById('calcTargetProfit').value=17.86;calcTargetFromProfit()">+17.86%</button><button onclick="document.getElementById('calcTargetProfit').value=20;calcTargetFromProfit()">+20%</button><button onclick="document.getElementById('calcTargetProfit').value=22;calcTargetFromProfit()">+22%</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="hold-settings">
+    <div class="calc-panel"><h3>⚙ 薄利多売設定</h3><div class="frame-grid" id="settingsGrid"></div></div>
+    <div class="calc-panel"><h3>⚙ トレイル幅設定</h3><div class="frame-grid" id="trailSettingsGrid"></div></div>
+  </div>
+
+  <div class="tab-pane" id="hold-add">
+    <div class="calc-panel">
+      <h3>➕ 保有銘柄を登録</h3>
+      <div class="form-grid">
+        <div><label>証券コード</label><input type="text" id="hCode" placeholder="6947"></div>
+        <div><label>銘柄名</label><input type="text" id="hName" placeholder="図研"></div>
+        <div><label>買い日</label><input type="date" id="hBuyDate"></div>
+        <div><label>買い値（円）</label><input type="number" id="hBuyPrice" placeholder="4692"></div>
+        <div><label>保有株数</label><input type="number" id="hShares" placeholder="100"></div>
+        <div><label>市場</label><select id="hMarket"><option value="prime">東証プライム</option><option value="standard">東証スタンダード</option><option value="growth">東証グロース</option><option value="mothers">マザーズ</option></select></div>
+        <div><label>業種</label><select id="hSector"><option value="半導体・電子部品">半導体・電子部品</option><option value="ソフトウェア・SI" selected>ソフトウェア・SI</option><option value="自動車">自動車</option><option value="銀行">銀行</option><option value="電力・ガス">電力・ガス</option><option value="商社">商社</option><option value="食品">食品</option><option value="医薬品">医品</option><option value="機械">機械</option><option value="サービス">サービス</option><option value="不動産">不産</option><option value="情報・通信">情報・通信</option></select></div>
+        <div><label>決算日</label><input type="date" id="hEarnings"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addHolding()">登録</button><button class="btn btn-secondary" onclick="resetHoldings()">初期化</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     テンバガーモード v10: 新規
+     ═════════════════════════════════════════════════════════ -->
+<div class="mode-section" id="tenbagMode">
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="refreshTenbag()">🔄 スコア更新</button>
+    <button class="btn btn-secondary" onclick="fetchApiData()">🔄 サーバー期</button>
+    <span class="badge" id="tbStockCount">登録銘柄</span>
+    <span class="badge" id="tbDate"></span>
+    <span class="badge" id="tbJsonStatus" style="display:none;"></span>
+    <button class="btn btn-secondary btn-small" onclick="toggleTenbagLegend()">📖 スコアの仕組み</button>
+  </div>
+
+  <div class="panel" id="tenbagLegend" style="display:none;">
+    <h3>🚀 テンバガー候補スコアの仕組み（合計110点）</h3>
+    <div style="font-size:0.8rem;color:#64748b;line-height:1.7;">
+      <b>① 成長性</b>（30点）：売上成長率3年平均 + 営業利益成長率3年平均<br>
+      <b>② 規模・ポテンシャル</b>（20点）：時価総額が小さいほど高得点。テンバガーは小型株が有利<br>
+      <b>③ テーマ・事業モデル</b>（20点）：新規事業・海外展開・参入障壁・テーマ性を評価<br>
+      <b>④ 財務健全性</b>（15点）：自己資本比率 + 営業CF黒字<br>
+      <b>⑤ バリュエーション</b>（15点）：PER・PBRの割安度。割安なほど高得点<br>
+      <b>⑥ 勢い</b>（10点）：直近1年株価上昇率 + 出来高増加<br>
+      <b>判定:</b> TX(90〜110) / TS(80〜89) / TA(70〜79) / TB(60〜69) / TC(40〜59)
+    </div>
+  </div>
+
+  <div class="sub-tabs">
+    <button class="tab-btn active" onclick="switchTenbagTab('tb-list')">🚀 候補一覧</button>
+    <button class="tab-btn" onclick="switchTenbagTab('tb-ranking')">📊 ランキング</button>
+    <button class="tab-btn" onclick="switchTenbagTab('tb-add')">➕ 銘柄追加</button>
+  </div>
+
+  <div class="tab-pane active" id="tb-list">
+    <div class="tb-filter-bar">
+      <select id="tbFilterGrade" onchange="renderTenbagList()">
+        <option value="all">全てのグレード</option>
+        <option value="TX">TX（90点以上）</option>
+        <option value="TS">TS（80〜89点）</option>
+        <option value="TA">TA（70〜79点）</option>
+        <option value="TB">TB（60〜69点）</option>
+        <option value="TC">TC（40〜59点）</option>
+      </select>
+      <select id="tbFilterTheme" onchange="renderTenbagList()">
+        <option value="all">全てのテーマ</option>
+        <option value="AI">AI・半導体</option>
+        <option value="半導体">半導体関連</option>
+        <option value="創薬">創薬・バイオ</option>
+        <option value="再生医療">再生医療</option>
+        <option value="宇宙">宇宙・防衛</option>
+        <option value="クリーンエネ">クリーンエネルギー</option>
+        <option value="DX">DX・IT</option>
+        <option value="フィンテック">フィンテック</option>
+        <option value="その他">その他</option>
+      </select>
+      <select id="tbFilterMcap" onchange="renderTenbagList()">
+        <option value="all">全ての規模</option>
+        <option value="micro">マイクロ（100億以下）</option>
+        <option value="small">小型（100〜500億）</option>
+        <option value="mid">中型（500〜2000億）</option>
+        <option value="large">大型（2000億以上）</option>
+      </select>
+    </div>
+    <div id="tenbagContainer"></div>
+  </div>
+
+  <div class="tab-pane" id="tb-ranking">
+    <div class="panel">
+      <h3>📊 テンバガー候補ランキング</h3>
+      <p style="font-size:0.8rem;color:#64748b;margin-bottom:10px;">スコア順に並べ替え。上位銘柄ほどテンバガー候補としてのポテンシャルが高い。</p>
+      <div id="tbRankingContainer"></div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="tb-add">
+    <div class="panel">
+      <h3>➕ テンバガー候補を追加</h3>
+      <div class="form-grid">
+        <div><label>証券コード</label><input type="text" id="tbCode" placeholder="6947"></div>
+        <div><label>銘柄名</label><input type="text" id="tbName" placeholder="図研"></div>
+        <div><label>市場</label><select id="tbMarket"><option value="prime">東証プライム</option><option value="standard">東証スタンダード</option><option value="growth">東証グロース</option><option value="mothers">マザーズ</option></select></div>
+        <div><label>テーマ</label><select id="tbTheme"><option value="AI">AI・半導体</option><option value="半導体">半導体関連</option><option value="創薬">創薬・バイオ</option><option value="再生医療">再生医療</option><option value="宇宙">宇宙・防衛</option><option value="クリーンエネ">クリーンエネルギー</option><option value="DX">DX・IT</option><option value="フィンテック">フィンテック</option><option value="その他">その他</option></select></div>
+        <div><label>時価総額（億円）</label><input type="number" id="tbMcap" placeholder="500"></div>
+        <div><label>売上成長率3年（%）</label><input type="number" id="tbRevGrowth" placeholder="25" step="0.1"></div>
+        <div><label>営業利益成長率3年（%）</label><input type="number" id="tbProfitGrowth" placeholder="40" step="0.1"></div>
+        <div><label>PER</label><input type="number" id="tbPER" placeholder="20" step="0.1"></div>
+        <div><label>PBR</label><input type="number" id="tbPBR" placeholder="2.5" step="0.1"></div>
+        <div><label>自己資本比率（%）</label><input type="number" id="tbEquity" placeholder="45" step="0.1"></div>
+        <div><label>直近1年上昇率（%）</label><input type="number" id="tb1yReturn" placeholder="50" step="0.1"></div>
+        <div><label>新規事業・新製品</label><select id="tbNewBiz"><option value="high">強い（10点）</option><option value="medium">中程度（5点）</option><option value="low">弱い（0点）</option></select></div>
+        <div><label>海外展開可能性</label><select id="tbOverseas"><option value="high">高い（10点）</option><option value="medium">中程度（5点）</option><option value="low">低い（0点）</option></select></div>
+        <div><label>参入障壁</label><select id="tbBarrier"><option value="high">高い（10点）</option><option value="medium">中程度（5点）</option><option value="low">低い（0点）</option></select></div>
+        <div><label>営業CF</label><select id="tbOCF"><option value="positive">黒字（+5点）</option><option value="negative">赤字（0点）</option></select></div>
+        <div><label>出来高増加</label><select id="tbVolume"><option value="yes">増加（+5点）</option><option value="no">変化なし（0点）</option></select></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addTenbagStock()">登録</button><button class="btn btn-secondary" onclick="resetTenbagStocks()">初期化</button></div>
+    </div>
+  </div>
+</div>
+
+<p class="note">※ このデモはブラウザ内で動作するモック版です。yfinanceを接続すればリアルタイム株価が取得できます。<br>※ 投資判断は自己責任で行ってください。本ツールは参考情報です。</p>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// 業種グループ定義（14グループ）
+// ═══════════════════════════════════════════════════════════════
+
+const SECTOR_GROUPS = {
+  tech: {
+    name: "テック・IT",
+    desc: "情報・通信業、電気機器（IT・通信・ソフト）、精密機器。成長性高、押し目が大き。",
+    t33sectors: ["情報・通信業", "電気機器", "精密機器"],
+    dropThreshold: 6, dropMax: 18, rsiOversold: 32, peTarget: 25, pbTarget: 2.8, volumeThreshold: 1.5,
+    color: "#3b82f6"
+  },
+  semi: {
+    name: "半導体・電子部品",
+    desc: "半導体製造・装置・電子部品。景気敏感、サイクルが大きい。",
+    t33sectors: ["電気機器"],
+    dropThreshold: 7, dropMax: 22, rsiOversold: 35, peTarget: 28, pbTarget: 3.0, volumeThreshold: 1.6,
+    color: "#8b5cf6"
+  },
+  auto: {
+    name: "自動車・輸送機",
+    desc: "輸送用機器（自動車・自動車部品）。内需+外需、為替に敏感。",
+    t33sectors: ["輸送用機器"],
+    dropThreshold: 4.5, dropMax: 14, rsiOversold: 28, peTarget: 12, pbTarget: 1.2, volumeThreshold: 1.3,
+    color: "#f59e0b"
+  },
+  machinery: {
+    name: "機械・重工業",
+    desc: "機械（工作機械・建設機械・産業機械・重工）。設備投資連動。三菱重工・小松・IHIなど。東証33業種では「機械」に分類。",
+    t33sectors: ["機械"],
+    dropThreshold: 5, dropMax: 15, rsiOversold: 30, peTarget: 18, pbTarget: 1.8, volumeThreshold: 1.4,
+    color: "#6366f1"
+  },
+  finance: {
+    name: "金融",
+    desc: "銀行、証券、保険、その他金融。金利連動、ディフェンシブ要素も。",
+    t33sectors: ["銀行業", "証券、商品先物取業", "保険業", "その他金融業"],
+    dropThreshold: 3, dropMax: 10, rsiOversold: 25, peTarget: 10, pbTarget: 0.8, volumeThreshold: 1.2,
+    color: "#14b8a6"
+  },
+  energy: {
+    name: "エネルギー・資源",
+    desc: "石油・石炭製品、電気・ガス業、鉱業。地政学リスクで押し目が大きい。",
+    t33sectors: ["石油・石炭製品", "電気・ガス業", "鉱業"],
+    dropThreshold: 4, dropMax: 12, rsiOversold: 26, peTarget: 14, pbTarget: 1.2, volumeThreshold: 1.4,
+    color: "#ef4444"
+  },
+  shipping: {
+    name: "海運・海洋・物流",
+    desc: "海運業、陸運業、空運業、倉庫・運輸関連業。海運は景気敏感・ボ大。東証33業種では「海運業」が正式に存在。",
+    t33sectors: ["海運業", "陸運業", "空運業", "倉庫・運輸関連業"],
+    dropThreshold: 8, dropMax: 25, rsiOversold: 35, peTarget: 12, pbTarget: 1.0, volumeThreshold: 1.8,
+    color: "#0ea5e9"
+  },
+  trading: {
+    name: "商社・卸売",
+    desc: "商社、卸売業。外需型。資源・食料・機械など多角的。",
+    t33sectors: ["卸売業"],
+    dropThreshold: 4, dropMax: 12, rsiOversold: 28, peTarget: 10, pbTarget: 1.0, volumeThreshold: 1.3,
+    color: "#f97316"
+  },
+  food: {
+    name: "食品・消費財",
+    desc: "食料品、繊維製品。内需型、景気に強いディフェンシブ。",
+    t33sectors: ["食料品", "繊維製品"],
+    dropThreshold: 3.5, dropMax: 10, rsiOversold: 26, peTarget: 18, pbTarget: 1.8, volumeThreshold: 1.2,
+    color: "#22c55e"
+  },
+  retail: {
+    name: "小売・サービス",
+    desc: "小売業、サービス業。内需型、消費動向と連動。",
+    t33sectors: ["小売業", "サービス業"],
+    dropThreshold: 5, dropMax: 15, rsiOversold: 30, peTarget: 18, pbTarget: 1.8, volumeThreshold: 1.4,
+    color: "#ec4899"
+  },
+  materials: {
+    name: "素材・化学",
+    desc: "学、鉄鋼、非鉄金属、金属製品、ガラス・土石。景気敏感、商品価格連動。",
+    t33sectors: ["化学", "鋼", "非鉄金属", "金属製品", "ガラス・土石製品"],
+    dropThreshold: 5, dropMax: 15, rsiOversold: 30, peTarget: 14, pbTarget: 1.3, volumeThreshold: 1.4,
+    color: "#78716c"
+  },
+  pharma: {
+    name: "医薬品",
+    desc: "医薬品。ディフェンシブ、景気に弱い。",
+    t33sectors: ["医薬品"],
+    dropThreshold: 4, dropMax: 12, rsiOversold: 28, peTarget: 22, pbTarget: 2.5, volumeThreshold: 1.3,
+    color: "#06b6d4"
+  },
+  realestate: {
+    name: "不動産",
+    desc: "不動産業。金利敏感、政策影響大。",
+    t33sectors: ["不動産業"],
+    dropThreshold: 4, dropMax: 12, rsiOversold: 28, peTarget: 14, pbTarget: 1.2, volumeThreshold: 1.3,
+    color: "#a855f7"
+  },
+  construction: {
+    name: "建設",
+    desc: "建設業。インフラ投資関連、政策的な押し目あり。",
+    t33sectors: ["建設業"],
+    dropThreshold: 3.5, dropMax: 10, rsiOversold: 26, peTarget: 12, pbTarget: 1.0, volumeThreshold: 1.2,
+    color: "#84cc16"
+  }
+};
+
+const W_MARKET_FRAMES = {
+  prime:    { name: "東証プライム",   dropAdjust: 1.0, volumeAdjust: 1.0 },
+  standard: { name: "東証スタンダード", dropAdjust: 1.2, volumeAdjust: 1.1 },
+  growth:   { name: "東証グロース",   dropAdjust: 1.8, volumeAdjust: 1.4 },
+  mothers:  { name: "マザーズ",       dropAdjust: 2.0, volumeAdjust: 1.6 },
+};
+
+const H_MARKET_FRAMES = {
+  prime:    { name: "東証プライム",   profitTarget: 5,  stopLoss: 3,  maxHold: 15 },
+  standard: { name: "東証スタンダード", profitTarget: 6,  stopLoss: 4,  maxHold: 18 },
+  growth:   { name: "東証グロース",   profitTarget: 10, stopLoss: 6,  maxHold: 12 },
+  mothers:  { name: "マザーズ",       profitTarget: 15, stopLoss: 10, maxHold: 10 },
+};
+const H_SECTOR_FRAMES = {
+  "半導体・電子部品": { profitTarget: 7,  stopLoss: 4 },
+  "ソフトウェア・SI": { profitTarget: 6,  stopLoss: 4 },
+  "自動車":           { profitTarget: 4,  stopLoss: 3 },
+  "銀行":             { profitTarget: 3,  stopLoss: 2 },
+  "電力・ガス":       { profitTarget: 2.5,stopLoss: 2 },
+  "商社":             { profitTarget: 4,  stopLoss: 3 },
+  "食品":             { profitTarget: 3,  stopLoss: 2.5 },
+  "医薬品":           { profitTarget: 5,  stopLoss: 3.5 },
+  "機械":             { profitTarget: 5,  stopLoss: 4 },
+  "サービス":         { profitTarget: 6,  stopLoss: 4 },
+  "不動産":           { profitTarget: 5,  stopLoss: 4 },
+  "情報・通信":       { profitTarget: 5,  stopLoss: 3.5 },
+};
+const DEFAULT_TRAIL_BY_MARKET = { prime: 6, standard: 7, growth: 10, mothers: 12 };
+const DEFAULT_TRAIL_BY_SECTOR = {
+  "半導体・電子部品": 8, "ソフトウェア・SI": 7, "自動車": 5, "銀行": 4, "電力・ガス": 3,
+  "商社": 5, "食品": 4, "医薬品": 6, "機械": 6, "サービス": 6, "不動産": 6, "情報・通信": 7,
+};
+let customTrailByStock = { "6947": 7, "4063": 8, "6178": 5 };
+
+// ═══════════════════════════════════════════════════════════════
+// 監視銘柄
+// ═══════════════════════════════════════════════════════════════
+
+let watchStocks = [
+  { code: "6947", name: "図研",       market: "prime", sectorGroup: "tech", targetBuy: 4500, targetSell: 5500, earnings: "2025-11-10", shares: 100, cost: 4100, basePrice: 4950 },
+  { code: "6861", name: "キーエンス", market: "prime", sectorGroup: "tech", targetBuy: 65000,targetSell: 75000,earnings: "2025-10-28", shares: 0,   cost: 0,    basePrice: 68500 },
+  { code: "9432", name: "NTT",        market: "prime", sectorGroup: "tech", targetBuy: 140,  targetSell: 160,  earnings: "2025-11-08", shares: 0,   cost: 0,    basePrice: 148 },
+  { code: "7203", name: "トヨタ",     market: "prime", sectorGroup: "auto", targetBuy: 2800, targetSell: 3200, earnings: "2025-11-06", shares: 0,   cost: 0,    basePrice: 2980 },
+  { code: "4063", name: "信越化学",   market: "prime", sectorGroup: "materials", targetBuy: 18000,targetSell: 22000,earnings: "2025-10-25", shares: 0,   cost: 0,    basePrice: 19500 },
+  { code: "6178", name: "日本郵政",   market: "prime", sectorGroup: "shipping", targetBuy: 1300, targetSell: 1600, earnings: "2025-11-12", shares: 0,   cost: 0,    basePrice: 1450 },
+  { code: "9101", name: "日本郵船",   market: "prime", sectorGroup: "shipping", targetBuy: 4500, targetSell: 5500, earnings: "2025-10-30", shares: 0,   cost: 0,    basePrice: 4800 },
+  { code: "7011", name: "三菱重工",   market: "prime", sectorGroup: "machinery", targetBuy: 1800, targetSell: 2200, earnings: "2025-11-05", shares: 0,   cost: 0,    basePrice: 1950 },
+  { code: "5007", name: "昭和シェル", market: "prime", sectorGroup: "energy", targetBuy: 2800, targetSell: 3400, earnings: "2025-11-08", shares: 0,   cost: 0,    basePrice: 3100 },
+  { code: "2914", name: "JT",         market: "prime", sectorGroup: "food", targetBuy: 3200, targetSell: 3800, earnings: "2025-10-25", shares: 0,   cost: 0,    basePrice: 3500 },
+  { code: "8267", name: "イオン",     market: "prime", sectorGroup: "retail", targetBuy: 2800, targetSell: 3200, earnings: "2025-11-15", shares: 0,   cost: 0,    basePrice: 3000 },
+  { code: "4502", name: "武田薬品",   market: "prime", sectorGroup: "pharma", targetBuy: 4500, targetSell: 5200, earnings: "2025-10-28", shares: 0,   cost: 0,    basePrice: 4800 },
+  { code: "8801", name: "三菱地所",   market: "prime", sectorGroup: "realestate", targetBuy: 1200, targetSell: 1500, earnings: "2025-11-10", shares: 0,   cost: 0,    basePrice: 1350 },
+  { code: "1803", name: "清水建設",   market: "prime", sectorGroup: "construction", targetBuy: 1800, targetSell: 2200, earnings: "2025-11-05", shares: 0,   cost: 0,    basePrice: 2000 },
+  { code: "8058", name: "三菱商事",   market: "prime", sectorGroup: "trading", targetBuy: 5500, targetSell: 6500, earnings: "2025-11-08", shares: 0,   cost: 0,    basePrice: 6000 },
+  { code: "8306", name: "三菱UFJ",    market: "prime", sectorGroup: "finance", targetBuy: 1200, targetSell: 1500, earnings: "2025-11-12", shares: 0,   cost: 0,    basePrice: 1350 },
+];
+
+let holdings = [
+  { code: "6947", name: "図研",     market: "prime", sector: "ソフトウェア・SI", buyDate: "2025-11-15", buyPrice: 4692, shares: 100, earnings: "2025-11-10", currentPrice: 5780, trailPrice: 5530 },
+  { code: "4063", name: "信越化学", market: "prime", sector: "半導体・電子部品", buyDate: "2025-11-20", buyPrice: 18500, shares: 50, earnings: "2025-10-25", currentPrice: 19200, trailPrice: 17800 },
+  { code: "6178", name: "日本郵政", market: "prime", sector: "サービス",         buyDate: "2025-11-25", buyPrice: 1380, shares: 200, earnings: "2025-11-12", currentPrice: 1420, trailPrice: 1350 },
+];
+
+// ═══════════════════════════════════════════════════════════════
+// テンバガー候補銘柄（デモデータ）
+// ═══════════════════════════════════════════════════════════════
+
+let tenbagStocks = [
+  { code: "6947", name: "図研", market: "prime", theme: "AI", mcap: 800, revGrowth3y: 22, profitGrowth3y: 35, per: 18, pbr: 2.2, equityRatio: 55, return1y: 45, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 4950, note: "半導体向けCAD、AI活用で成長加速" },
+  { code: "6920", name: "レーザーテック", market: "prime", theme: "半導体", mcap: 3500, revGrowth3y: 35, profitGrowth3y: 55, per: 28, pbr: 5.5, equityRatio: 65, return1y: 80, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 12500, note: "半導体検査装置、世界シェア拡大" },
+  { code: "6146", name: "ディスコ", market: "prime", theme: "半導体", mcap: 28000, revGrowth3y: 30, profitGrowth3y: 45, per: 32, pbr: 8.0, equityRatio: 80, return1y: 60, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 75000, note: "半導体加工装置、寡占的ポジション" },
+  { code: "4751", name: "サイバーエージェント", market: "prime", theme: "DX", mcap: 12000, revGrowth3y: 18, profitGrowth3y: 25, per: 35, pbr: 4.5, equityRatio: 50, return1y: 30, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 8500, note: "AI・ゲーム・メディア、多角化進行" },
+  { code: "3825", name: "リミックスポイント", market: "growth", theme: "クリーンエネ", mcap: 120, revGrowth3y: 45, profitGrowth3y: 60, per: 15, pbr: 1.8, equityRatio: 35, return1y: 120, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 850, note: "再エネ・データセンター、小型成長株" },
+  { code: "4587", name: "ペプチドリーム", market: "growth", theme: "創薬", mcap: 2500, revGrowth3y: 40, profitGrowth3y: 50, per: 45, pbr: 6.0, equityRatio: 70, return1y: 35, newBiz: "high", overseas: "high", barrier: "high", ocf: "negative", volumeUp: "yes", basePrice: 5200, note: "創薬プラットフォーム、大型製薬と提携多数" },
+  { code: "4586", name: "メドレックス", market: "growth", theme: "再生医療", mcap: 80, revGrowth3y: 50, profitGrowth3y: 70, per: 0, pbr: 3.5, equityRatio: 60, return1y: 90, newBiz: "high", overseas: "high", barrier: "high", ocf: "negative", volumeUp: "yes", basePrice: 1200, note: "iPS細胞関連、再生医療のフロントランナー" },
+  { code: "4523", name: "エーザイ", market: "prime", theme: "創薬", mcap: 15000, revGrowth3y: 25, profitGrowth3y: 40, per: 22, pbr: 3.8, equityRatio: 55, return1y: 25, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "no", basePrice: 8500, note: "アデュヘルム・レケンビ、世界的ブロックバスター" },
+  { code: "7011", name: "三菱重工", market: "prime", theme: "宇宙", mcap: 8000, revGrowth3y: 15, profitGrowth3y: 30, per: 20, pbr: 2.5, equityRatio: 45, return1y: 55, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 1950, note: "宇宙・防衛・エナジー、国策テーマ" },
+  { code: "9984", name: "ソフトバンクG", market: "prime", theme: "AI", mcap: 180000, revGrowth3y: 12, profitGrowth3y: 80, per: 12, pbr: 1.5, equityRatio: 40, return1y: 40, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 8500, note: "ARM上場恩恵、AI投資で再評価の可能性" },
+  { code: "6526", name: "ソシオネクスト", market: "prime", theme: "半導体", mcap: 300, revGrowth3y: 28, profitGrowth3y: 42, per: 22, pbr: 3.2, equityRatio: 50, return1y: 65, newBiz: "high", overseas: "high", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 3200, note: "半導体デザイン、ソニー・トヨタ系の成長株" },
+  { code: "6525", name: "PKSHA", market: "growth", theme: "AI", mcap: 180, revGrowth3y: 32, profitGrowth3y: 48, per: 25, pbr: 4.0, equityRatio: 55, return1y: 75, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 2800, note: "AIソリューション、自動化ニーズ拡大" },
+];
+
+// ══════════════════════════════════════════════════════════════
+// ユーティリティ
+// ═══════════════════════════════════════════════════════════════
+
+function fmtDate(d) { return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function barColor(score) {
+  if (score >= 90) return '#7c3aed'; if (score >= 85) return '#dc2626'; if (score >= 80) return '#ea580c';
+  if (score >= 75) return '#ca8a04'; if (score >= 60) return '#16a34a'; if (score >= 40) return '#2563eb';
+  if (score >= 25) return '#64748b'; return '#94a3b8';
+}
+function resolveHoldFrame(stock) {
+  const m = H_MARKET_FRAMES[stock.market]; const s = H_SECTOR_FRAMES[stock.sector] || {};
+  return { profitTarget: s.profitTarget ?? m.profitTarget, stopLoss: s.stopLoss ?? m.stopLoss, maxHold: m.maxHold };
+}
+function getTrailPct(stock) {
+  if (customTrailByStock[stock.code] !== undefined) return customTrailByStock[stock.code];
+  if (DEFAULT_TRAIL_BY_SECTOR[stock.sector] !== undefined) return DEFAULT_TRAIL_BY_SECTOR[stock.sector];
+  return DEFAULT_TRAIL_BY_MARKET[stock.market] || 6;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// モード切り替え
+// ═══════════════════════════════════════════════════════════════
+
+function switchMode(mode) {
+  const body = document.body, header = document.getElementById('modeHeader');
+  const btnWatch = document.getElementById('btnWatchMode'), btnHold = document.getElementById('btnHoldMode'), btnTenbag = document.getElementById('btnTenbagMode');
+  const title = document.getElementById('appTitle'), subtitle = document.getElementById('appSubtitle');
+  document.querySelectorAll('.mode-section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+
+  body.className = mode + '-theme';
+  header.className = 'mode-header ' + mode + '-mode';
+
+  if (mode === 'watch') {
+    btnWatch.classList.add('active');
+    title.textContent = '押し目買い監視ツール'; subtitle.textContent = '業種別スクロール + GC検出 + 押し目スコア';
+    document.getElementById('watchMode').classList.add('active'); refreshWatch();
+  } else if (mode === 'hold') {
+    btnHold.classList.add('active');
+    title.textContent = '保有銘柄計算ツール'; subtitle.textContent = 'Excel風計算 + トレール管理';
+    document.getElementById('holdMode').classList.add('active'); refreshHold();
+  } else {
+    btnTenbag.classList.add('active');
+    title.textContent = 'テンバガー候補管理'; subtitle.textContent = '1〜3年で10倍になりそうな銘柄のスコアリング';
+    document.getElementById('tenbagMode').classList.add('active'); refreshTenbag();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 監視モード: GC検出・スコア計算
+// ══════════════════════════════════════════════════════════════
+
+function calcMockMA(basePrice, days = 30) {
+  const prices = []; let p = basePrice;
+  for (let i = 0; i < days; i++) { p = p * (1 + (Math.random() - 0.48) * 0.025); prices.unshift(Math.round(p)); }
+  const ma5 = [], ma25 = [];
+  for (let i = 0; i < prices.length; i++) {
+    if (i >= 4) ma5.push(prices.slice(i-4, i+1).reduce((a,b)=>a+b,0)/5); else ma5.push(null);
+    if (i >= 24) ma25.push(prices.slice(i-24, i+1).reduce((a,b)=>a+b,0)/25); else ma25.push(null);
+  }
+  return { prices, ma5, ma25, current: prices[prices.length-1], prev: prices[prices.length-2] };
+}
+function detectGC(prices, ma5, ma25) {
+  const n = prices.length; const today5 = ma5[n-1], today25 = ma25[n-1]; const yest5 = ma5[n-2], yest25 = ma25[n-2];
+  if (!today5 || !today25 || !yest5 || !yest25) return { status: 'unknown', diffPct: 0, score: 0 };
+  const diffPct = ((today5 - today25) / today25) * 100;
+  if (yest5 < yest25 && today5 > today25) return { status: 'crossed', diffPct, score: 10, label: '🌟 GC発生！', badgeClass: 'crossed' };
+  if (today5 < today25 && diffPct > -1.0) return { status: 'near', diffPct, score: 5, label: '⭐ GC間近', badgeClass: 'near' };
+  if (today5 > today25) return { status: 'after', diffPct, score: 3, label: 'GC後', badgeClass: 'far' };
+  return { status: 'far', diffPct, score: 0, label: 'GC遠い', badgeClass: 'far' };
+}
+
+function calcWatchScore(stock) {
+  const group = SECTOR_GROUPS[stock.sectorGroup];
+  const market = W_MARKET_FRAMES[stock.market];
+  const base = stock.basePrice;
+  const { prices, ma5, ma25 } = calcMockMA(base);
+  const gc = detectGC(prices, ma5, ma25);
+  const drift = (Math.random() - 0.5) * 0.12;
+  const current = Math.round(base * (1 + drift));
+  const prev = Math.round(current * (1 + (Math.random() - 0.5) * 0.03));
+
+  const dt = group.dropThreshold * market.dropAdjust;
+  const dm = group.dropMax * market.dropAdjust;
+  const dev25 = (Math.random() - 0.5) * 14;
+  const rsi = Math.max(10, Math.min(90, 50 + (Math.random() - 0.5) * 50));
+  const bbPos = Math.max(0, Math.min(1, 0.5 + (Math.random() - 0.5)));
+  const dropFromHigh = Math.max(0, Math.random() * dm * 1.2);
+  const volRatio = 0.8 + Math.random() * 2.2;
+
+  let score = 0;
+  let maScore = 0;
+  if (dev25 <= -dt * 1.25) maScore = 25; else if (dev25 <= -dt * 0.75) maScore = 20; else if (dev25 <= -dt * 0.25) maScore = 15; else if (dev25 <= dt * 0.5) maScore = 10;
+  if (dev25 < -dm * 0.5) maScore = Math.max(0, maScore - 10); score += maScore;
+
+  const rsiOs = group.rsiOversold; let rsiScore = 0;
+  if (rsi <= rsiOs * 0.6) rsiScore = 20; else if (rsi <= rsiOs) rsiScore = 18; else if (rsi <= rsiOs + 10) rsiScore = 14; else if (rsi <= rsiOs + 20) rsiScore = 8; score += rsiScore;
+
+  let bbScore = 0; if (bbPos <= 0.05) bbScore = 20; else if (bbPos <= 0.15) bbScore = 16; else if (bbPos <= 0.30) bbScore = 10; else if (bbPos <= 0.50) bbScore = 5; score += bbScore;
+
+  let dropScore = 0; if (dt <= dropFromHigh && dropFromHigh <= dm) dropScore = Math.min(20, Math.round(dropFromHigh / dm * 20)); else if (dropFromHigh > dm) dropScore = 5; else if (dropFromHigh > 0) dropScore = Math.round(dropFromHigh / dt * 10); score += dropScore;
+
+  const vt = group.volumeThreshold * market.volumeAdjust; let volScore = 0; if (volRatio >= vt * 1.5) volScore = 15; else if (volRatio >= vt) volScore = 10; else if (volRatio >= vt * 0.7) volScore = 5; score += volScore;
+
+  score += gc.score;
+
+  let grade, gradeClass;
+  if (score >= 90) { grade = "SX"; gradeClass = "grade-sx"; } else if (score >= 85) { grade = "SSS"; gradeClass = "grade-sss"; } else if (score >= 80) { grade = "SS"; gradeClass = "grade-ss"; } else if (score >= 75) { grade = "S"; gradeClass = "grade-s"; } else if (score >= 60) { grade = "A"; gradeClass = "grade-a"; } else if (score >= 40) { grade = "B"; gradeClass = "grade-b"; } else if (score >= 25) { grade = "C"; gradeClass = "grade-c"; } else { grade = "-"; gradeClass = "grade-none"; }
+
+  const targets = { "PER": Math.round(base * group.peTarget / 18), "PBR": Math.round(base * group.pbTarget / 1.8), "25日線": Math.round(base * (1 + dev25/100)), "直近高値": Math.round(base * 1.18) };
+  const pl = stock.shares > 0 && stock.cost > 0 ? (current - stock.cost) * stock.shares : null;
+  const daysToEarnings = Math.ceil((new Date(stock.earnings) - new Date()) / (1000*60*60*24));
+
+  return { current, prev, changeYen: current - prev, changePct: ((current - prev)/prev)*100, score, grade, gradeClass, targets, pl, daysToEarnings, gc };
+}
+
+function renderSectorWatch() {
+  const container = document.getElementById('sectorContainer');
+  container.innerHTML = "";
+  const grouped = {};
+  Object.keys(SECTOR_GROUPS).forEach(k => grouped[k] = []);
+  watchStocks.forEach(s => { if (grouped[s.sectorGroup]) grouped[s.sectorGroup].push(s); });
+  let totalStocks = 0; let gcAlerts = [];
+
+  Object.entries(SECTOR_GROUPS).forEach(([key, group]) => {
+    const stocks = grouped[key] || [];
+    totalStocks += stocks.length;
+    const section = document.createElement('div');
+    section.className = 'sector-section';
+
+    let statusClass, statusText;
+    if (stocks.length === 0) { statusClass = 'empty'; statusText = '⚠️ 未登録'; }
+    else if (stocks.length === 1) { statusClass = 'warn'; statusText = '⚠️ 不足（1銘柄）'; }
+    else { statusClass = 'ok'; statusText = `✅ OK（${stocks.length}銘柄）`; }
+
+    const header = document.createElement('div');
+    header.className = 'sector-header';
+    header.innerHTML = `
+      <div class="sector-title" style="border-left: 4px solid ${group.color}; padding-left: 10px;">
+        ${group.name}
+        <span class="sector-status ${statusClass}">${statusText}</span>
+      </div>
+      <div class="sector-count">推奨監視: 2〜4銘柄</div>
+    `;
+    section.appendChild(header);
+
+    const desc = document.createElement('div');
+    desc.className = 'sector-desc';
+    desc.textContent = group.desc;
+    section.appendChild(desc);
+
+    const grid = document.createElement('div');
+    grid.className = 'card-grid';
+
+    if (stocks.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;background:#f8fafc;border-radius:8px;text-align:center;color:#94a3b8;font-size:0.85rem;">このグループには監視銘柄が登録されていません。「➕ 銘柄追加」タブから追加してください。</div>`;
+    } else {
+      const scored = stocks.map(s => ({ stock: s, result: calcWatchScore(s) })).sort((a, b) => b.result.score - a.result.score);
+      scored.forEach(({ stock, result: r }) => {
+        if (r.gc.status === 'crossed' || r.gc.status === 'near') {
+          gcAlerts.push({ stock, gc: r.gc, current: r.current });
+        }
+        const changeSign = r.changeYen >= 0 ? "+" : "";
+        const changeClass = r.changeYen >= 0 ? "up" : "down";
+        const bc = barColor(r.score);
+        const gcStar = r.gc.status === 'crossed' ? '🌟' : r.gc.status === 'near' ? '⭐' : '';
+        const gcBadge = `<span class="gc-badge ${r.gc.badgeClass}">${r.gc.label}</span>`;
+
+        const card = document.createElement('div');
+        card.className = `stock-card ${r.gradeClass}`;
+        card.innerHTML = `
+          <div class="card-header">
+            <div>
+              <div class="code-name">${stock.code} ${stock.name} ${gcStar}</div>
+              <span class="market-tag">${W_MARKET_FRAMES[stock.market].name} ${gcBadge}</span>
+            </div>
+            <span class="grade-badge ${r.gradeClass}">${r.grade}</span>
+          </div>
+          <div class="price-row">
+            <span class="current-price">${r.current.toLocaleString()}円</span>
+            <span class="change ${changeClass}">${changeSign}${r.changeYen.toLocaleString()}円 (${changeSign}${r.changePct.toFixed(2)}%)</span>
+          </div>
+          <div class="score-section">
+            <div class="score-label"><span>押し目スコア</span><span>${r.score}点 / 110点</span></div>
+            <div class="score-bar-bg"><div class="score-bar-fill" style="width:${Math.min(100, r.score)}%;background:${bc}"></div></div>
+          </div>
+          <div class="target-row">
+            ${Object.entries(r.targets).map(([k,v]) => `<div class="target-chip"><span class="label">${k}</span><span class="value">${v.toLocaleString()}円</span></div>`).join("")}
+          </div>
+          ${r.pl !== null ? `<div style="margin-top:6px;font-size:0.78rem;color:${r.pl>=0?'#dc2626':'#2563eb'};font-weight:700;">含み損益: ${r.pl>=0?'+':''}${r.pl.toLocaleString()}円</div>` : ""}
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    section.appendChild(grid);
+    container.appendChild(section);
+  });
+
+  if (gcAlerts.length > 0) {
+    const alertDiv = document.createElement('div');
+    alertDiv.style.marginBottom = '14px';
+    alertDiv.innerHTML = gcAlerts.map(a => `
+      <div class="alert-box alert-gc" style="margin-bottom:6px;">
+        <b>${a.gc.label} ${a.stock.code} ${a.stock.name}</b>：現在値 ${a.current.toLocaleString()}円
+        ${a.gc.status === 'crossed' ? '（5日線が25日線を上抜け！）' : '（5日線が25日線に接近中）'}
+      </div>
+    `).join("");
+    container.insertBefore(alertDiv, container.firstChild);
+  }
+
+  document.getElementById('watchStockCount').textContent = `登録銘柄: ${totalStocks}件`;
+}
+
+function runMockBacktest(stock) {
+  const signalCount = Math.floor(Math.random() * 15) + 3; let winCount = 0, totalReturn = 0, slCount = 0, tpCount = 0;
+  for (let i = 0; i < signalCount; i++) { const ret = (Math.random() - 0.35) * 20; if (ret > 0) winCount++; if (ret <= -5) slCount++; if (ret >= 10) tpCount++; totalReturn += ret; }
+  const avgReturn = totalReturn / signalCount, winRate = (winCount / signalCount) * 100;
+  let sGrade; if (winRate >= 70 && avgReturn >= 8) sGrade = "SX"; else if (winRate >= 65 && avgReturn >= 6) sGrade = "SSS"; else if (winRate >= 55 && avgReturn >= 4) sGrade = "SS"; else sGrade = "S";
+  return { signalCount, winCount, winRate, avgReturn, slCount, tpCount, sGrade };
+}
+function renderBacktest() {
+  const container = document.getElementById('backtestTableContainer');
+  const sResults = watchStocks.map(s => ({ stock: s, result: calcWatchScore(s) })).filter(r => r.result.grade === "S" || r.result.grade.startsWith("S"));
+  if (sResults.length === 0) { container.innerHTML = `<p style="color:#64748b;font-size:0.9rem;">現在、S判定の銘柄はありません。</p>`; return; }
+  let html = `<table class="hold-table"><tr><th>銘柄</th><th>グループ</th><th>スコア</th><th>過去シグナル</th><th>勝率</th><th>平均リターン</th><th>損切</th><th>利確</th><th>S階層</th></tr>`;
+  sResults.forEach(({ stock }) => { const bt = runMockBacktest(stock); const gradeStyle = bt.sGrade === "SX" ? "color:#7c3aed;font-weight:800;" : bt.sGrade === "SSS" ? "color:#dc2626;font-weight:700;" : bt.sGrade === "SS" ? "color:#ea580c;font-weight:700;" : "color:#ca8a04;font-weight:600;"; html += `<tr><td><b>${stock.code}</b> ${stock.name}</td><td style="font-size:0.76rem;">${SECTOR_GROUPS[stock.sectorGroup].name}</td><td>${calcWatchScore(stock).score}点</td><td>${bt.signalCount}件</td><td>${bt.winRate.toFixed(1)}%</td><td class="${bt.avgReturn>=0?'profit':'loss'}">${bt.avgReturn>=0?'+':''}${bt.avgReturn.toFixed(1)}%</td><td>${bt.slCount}件</td><td>${bt.tpCount}件</td><td style="${gradeStyle}">${bt.sGrade}</td></tr>`; });
+  html += `</table>`; container.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 保有モード
+// ═══════════════════════════════════════════════════════════════
+
+function renderHoldingsTable() {
+  const table = document.getElementById('holdingsTable');
+  let html = `<tr><th>銘柄</th><th>買値(円)</th><th>現在値(円)</th><th>含み益(%)</th><th>含み益(円)</th><th>逆指値(円)</th><th>逆指値時利益(%)</th><th>逆指値時利益(円)</th><th>株数</th></tr>`;
+  holdings.forEach((h, idx) => {
+    const plPct = ((h.currentPrice - h.buyPrice) / h.buyPrice * 100);
+    const plAmt = (h.currentPrice - h.buyPrice) * h.shares;
+    const trailPlPct = ((h.trailPrice - h.buyPrice) / h.buyPrice * 100);
+    const trailPlAmt = (h.trailPrice - h.buyPrice) * h.shares;
+    html += `<tr>
+      <td class="stock-name">${h.code} ${h.name}</td>
+      <td>${h.buyPrice.toLocaleString()}</td>
+      <td><input type="number" value="${h.currentPrice}" onchange="updateHoldPrice(${idx}, 'currentPrice', this.value)" onkeydown="if(event.key==='Enter')recalcHoldingsTable()"></td>
+      <td class="${plPct>=0?'profit':'loss'}">${plPct>=0?'+':''}${plPct.toFixed(2)}%</td>
+      <td class="${plAmt>=0?'profit':'loss'}">${plAmt>=0?'+':''}${plAmt.toLocaleString()}</td>
+      <td><input type="number" value="${h.trailPrice}" onchange="updateHoldPrice(${idx}, 'trailPrice', this.value)" onkeydown="if(event.key==='Enter')recalcHoldingsTable()"></td>
+      <td class="${trailPlPct>=0?'profit':'loss'}">${trailPlPct>=0?'+':''}${trailPlPct.toFixed(2)}%</td>
+      <td class="${trailPlAmt>=0?'profit':'loss'}">${trailPlAmt>=0?'+':''}${trailPlAmt.toLocaleString()}</td>
+      <td>${h.shares}</td>
+    </tr>`;
+  });
+  table.innerHTML = html;
+}
+function updateHoldPrice(idx, field, value) { const num = parseFloat(value); if (!isNaN(num) && num > 0) holdings[idx][field] = num; }
+function recalcHoldingsTable() { renderHoldingsTable(); }
+
+function calcPriceToPct() {
+  const buy = parseFloat(document.getElementById('calcBuyPrice').value);
+  const current = parseFloat(document.getElementById('calcCurrentPrice').value);
+  const trail = parseFloat(document.getElementById('calcTrailPrice').value);
+  if (buy && current) { const pct = ((current - buy) / buy * 100); document.getElementById('resCurrentFromBuy').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'; document.getElementById('resCurrentFromBuy').className = 'calc-result-value ' + (pct >= 0 ? 'profit' : 'loss'); } else { document.getElementById('resCurrentFromBuy').textContent = '--'; }
+  if (buy && trail) { const pct = ((trail - buy) / buy * 100); document.getElementById('resTrailFromBuy').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'; document.getElementById('resTrailFromBuy').className = 'calc-result-value ' + (pct >= 0 ? 'profit' : 'loss'); } else { document.getElementById('resTrailFromBuy').textContent = '--'; }
+  if (current && trail) { const pct = ((trail - current) / current * 100); document.getElementById('resTrailFromCurrent').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'; document.getElementById('resTrailFromCurrent').className = 'calc-result-value ' + (pct >= 0 ? 'profit' : 'loss'); document.getElementById('resTrailDrop').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%'; document.getElementById('resTrailDrop').className = 'calc-result-value ' + (pct >= 0 ? 'profit' : 'loss'); } else { document.getElementById('resTrailFromCurrent').textContent = '--'; document.getElementById('resTrailDrop').textContent = '--'; }
+}
+function calcPctToPrice() {
+  const buy = parseFloat(document.getElementById('calcBuyPrice2').value);
+  const current = parseFloat(document.getElementById('calcCurrentPrice2').value);
+  const pctBuy = parseFloat(document.getElementById('calcPctFromBuy').value);
+  const pctCurrent = parseFloat(document.getElementById('calcPctFromCurrent').value);
+  if (buy && !isNaN(pctBuy)) { const price = Math.round(buy * (1 + pctBuy / 100)); document.getElementById('resPriceFromBuyPct').textContent = price.toLocaleString() + '円'; } else { document.getElementById('resPriceFromBuyPct').textContent = '--'; }
+  if (current && !isNaN(pctCurrent)) { const price = Math.round(current * (1 + pctCurrent / 100)); document.getElementById('resPriceFromCurrentPct').textContent = price.toLocaleString() + '円'; } else { document.getElementById('resPriceFromCurrentPct').textContent = '--'; }
+  if (buy && !isNaN(pctBuy)) { const price = Math.round(buy * (1 + pctBuy / 100)); document.getElementById('resPriceCombined').textContent = price.toLocaleString() + '円 (買値ベース)'; } else if (current && !isNaN(pctCurrent)) { const price = Math.round(current * (1 + pctCurrent / 100)); document.getElementById('resPriceCombined').textContent = price.toLocaleString() + '円 (現在値ベース)'; } else { document.getElementById('resPriceCombined').textContent = '--'; }
+}
+function calcTrail() {
+  const high = parseFloat(document.getElementById('calcHigh').value);
+  const pct = parseFloat(document.getElementById('calcTrailPct').value);
+  if (high && !isNaN(pct)) { const trailPrice = Math.round(high * (1 - pct / 100)); document.getElementById('resTrailPrice').textContent = trailPrice.toLocaleString() + '円'; document.getElementById('resTrailDropAmt').textContent = (high - trailPrice).toLocaleString() + '円'; } else { document.getElementById('resTrailPrice').textContent = '--'; document.getElementById('resTrailDropAmt').textContent = '--'; }
+}
+function calcTargetFromProfit() {
+  const buy = parseFloat(document.getElementById('calcBuyPrice3').value);
+  const profitPct = parseFloat(document.getElementById('calcTargetProfit').value);
+  if (buy && !isNaN(profitPct)) { const targetPrice = Math.round(buy * (1 + profitPct / 100)); document.getElementById('resTargetPrice').textContent = targetPrice.toLocaleString() + '円'; } else { document.getElementById('resTargetPrice').textContent = '--'; }
+}
+function setCalcBuy(price) { document.getElementById('calcBuyPrice').value = price; document.getElementById('calcBuyPrice2').value = price; document.getElementById('calcBuyPrice3').value = price; calcPriceToPct(); calcPctToPrice(); calcTargetFromProfit(); }
+function setCalcPct(pct) { if (pct >= 0) { document.getElementById('calcPctFromBuy').value = pct; } else { document.getElementById('calcPctFromCurrent').value = pct; } calcPctToPrice(); }
+
+function renderSettings() {
+  const grid = document.getElementById('settingsGrid'); grid.innerHTML = "";
+  Object.entries(H_MARKET_FRAMES).forEach(([key, f]) => { const div = document.createElement('div'); div.className = "frame-card"; div.innerHTML = `<h4>${f.name}</h4><div class="frame-row"><span class="frame-label">利確率(%)</span><span class="frame-value">${f.profitTarget}%</span></div><div class="frame-row"><span class="frame-label">損切り(%)</span><span class="frame-value">${f.stopLoss}%</span></div><div class="frame-row"><span class="frame-label">最大保有(日)</span><span class="frame-value">${f.maxHold}日</span></div>`; grid.appendChild(div); });
+  Object.entries(H_SECTOR_FRAMES).forEach(([name, f]) => { const div = document.createElement('div'); div.className = "frame-card"; div.innerHTML = `<h4>${name}</h4><div class="frame-row"><span class="frame-label">利確率(%)</span><span class="frame-value">${f.profitTarget}%</span></div><div class="frame-row"><span class="frame-label">損切り(%)</span><span class="frame-value">${f.stopLoss}%</span></div>`; grid.appendChild(div); });
+}
+function renderTrailSettings() {
+  const grid = document.getElementById('trailSettingsGrid'); grid.innerHTML = "";
+  Object.entries(DEFAULT_TRAIL_BY_MARKET).forEach(([key, pct]) => { const m = H_MARKET_FRAMES[key]; const div = document.createElement('div'); div.className = "frame-card"; div.innerHTML = `<h4>${m.name}</h4><div class="frame-row"><span class="frame-label">デフォルトトレイル幅</span><span class="frame-value">${pct}%</span></div>`; grid.appendChild(div); });
+  Object.entries(DEFAULT_TRAIL_BY_SECTOR).forEach(([name, pct]) => { const div = document.createElement('div'); div.className = "frame-card"; div.innerHTML = `<h4>${name}</h4><div class="frame-row"><span class="frame-label">トレル幅</span><span class="frame-value">${pct}%</span></div>`; grid.appendChild(div); });
+  holdings.forEach(h => { const currentPct = customTrailByStock[h.code] ?? getTrailPct(h); const div = document.createElement('div'); div.className = "frame-card"; div.innerHTML = `<h4>${h.code} ${h.name}</h4><div class="frame-row"><span class="frame-label">トレイル幅</span><span class="frame-value">${currentPct}%</span></div>`; grid.appendChild(div); });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// テンバガーモード: スコリング
+// ═══════════════════════════════════════════════════════════════
+
+function calcTenbagScore(stock) {
+  let score = 0;
+  const breakdown = {};
+
+  // ① 成長性（30点）
+  let growthScore = 0;
+  if (stock.revGrowth3y >= 30) growthScore += 15;
+  else if (stock.revGrowth3y >= 20) growthScore += 12;
+  else if (stock.revGrowth3y >= 10) growthScore += 8;
+  else if (stock.revGrowth3y >= 5) growthScore += 4;
+  else growthScore += 0;
+
+  if (stock.profitGrowth3y >= 50) growthScore += 15;
+  else if (stock.profitGrowth3y >= 30) growthScore += 12;
+  else if (stock.profitGrowth3y >= 15) growthScore += 8;
+  else if (stock.profitGrowth3y >= 5) growthScore += 4;
+  else growthScore += 0;
+  score += growthScore;
+  breakdown.growth = { score: growthScore, max: 30 };
+
+  // ② 規模・ポテンシャル（20点）
+  let sizeScore = 0;
+  if (stock.mcap <= 100) sizeScore = 20;
+  else if (stock.mcap <= 500) sizeScore = 15;
+  else if (stock.mcap <= 2000) sizeScore = 10;
+  else if (stock.mcap <= 10000) sizeScore = 5;
+  else sizeScore = 0;
+  score += sizeScore;
+  breakdown.size = { score: sizeScore, max: 20 };
+
+  // ③ テーマ・事業モデル（20点）
+  let themeScore = 0;
+  const newBizScore = stock.newBiz === 'high' ? 7 : stock.newBiz === 'medium' ? 4 : 0;
+  const overseasScore = stock.overseas === 'high' ? 7 : stock.overseas === 'medium' ? 4 : 0;
+  const barrierScore = stock.barrier === 'high' ? 6 : stock.barrier === 'medium' ? 3 : 0;
+  themeScore = Math.min(20, newBizScore + overseasScore + barrierScore);
+  score += themeScore;
+  breakdown.theme = { score: themeScore, max: 20 };
+
+  // ④ 財務健全性（15点）
+  let financeScore = 0;
+  if (stock.equityRatio >= 50) financeScore += 12;
+  else if (stock.equityRatio >= 35) financeScore += 9;
+  else if (stock.equityRatio >= 20) financeScore += 5;
+  else financeScore += 2;
+  if (stock.ocf === 'positive') financeScore += 3;
+  score += financeScore;
+  breakdown.finance = { score: financeScore, max: 15 };
+
+  // ⑤ バリュエーション（15点）
+  let valueScore = 0;
+  if (stock.per > 0) {
+    if (stock.per <= 15) valueScore += 12;
+    else if (stock.per <= 25) valueScore += 8;
+    else if (stock.per <= 40) valueScore += 4;
+    else valueScore += 0;
+  } else {
+    valueScore += 6; // 赤字（成長期待）
+  }
+  if (stock.pbr <= 2) valueScore += 3;
+  else if (stock.pbr <= 4) valueScore += 1;
+  score += valueScore;
+  breakdown.value = { score: valueScore, max: 15 };
+
+  // ⑥ 勢い（10点）
+  let momentumScore = 0;
+  if (stock.return1y >= 80) momentumScore += 7;
+  else if (stock.return1y >= 50) momentumScore += 5;
+  else if (stock.return1y >= 30) momentumScore += 3;
+  else if (stock.return1y >= 10) momentumScore += 1;
+  if (stock.volumeUp === 'yes') momentumScore += 3;
+  score += momentumScore;
+  breakdown.momentum = { score: momentumScore, max: 10 };
+
+  // グレード判定
+  let grade, gradeClass;
+  if (score >= 90) { grade = "TX"; gradeClass = "tb-grade-tx"; }
+  else if (score >= 80) { grade = "TS"; gradeClass = "tb-grade-ts"; }
+  else if (score >= 70) { grade = "TA"; gradeClass = "tb-grade-ta"; }
+  else if (score >= 60) { grade = "TB"; gradeClass = "tb-grade-tb"; }
+  else { grade = "TC"; gradeClass = "tb-grade-tc"; }
+
+  // 時価総額タグ
+  let mcapTag, mcapClass;
+  if (stock.mcap <= 100) { mcapTag = "マイクロ"; mcapClass = "tb-mcap-micro"; }
+  else if (stock.mcap <= 500) { mcapTag = "小型"; mcapClass = "tb-mcap-small"; }
+  else if (stock.mcap <= 2000) { mcapTag = "中型"; mcapClass = "tb-mcap-mid"; }
+  else { mcapTag = "大型"; mcapClass = "tb-mcap-large"; }
+
+  // モック株価
+  const drift = (Math.random() - 0.35) * 0.2;
+  const currentPrice = Math.round(stock.basePrice * (1 + drift));
+  const tenbaggerTarget = Math.round(stock.basePrice * 10);
+  const upsidePct = ((tenbaggerTarget - currentPrice) / currentPrice * 100);
+
+  return { score, grade, gradeClass, breakdown, mcapTag, mcapClass, currentPrice, tenbaggerTarget, upsidePct };
+}
+
+function renderTenbagList() {
+  const container = document.getElementById('tenbagContainer');
+  const filterGrade = document.getElementById('tbFilterGrade').value;
+  const filterTheme = document.getElementById('tbFilterTheme').value;
+  const filterMcap = document.getElementById('tbFilterMcap').value;
+
+  let filtered = tenbagStocks.map(s => ({ stock: s, result: calcTenbagScore(s) }));
+
+  if (filterGrade !== 'all') {
+    filtered = filtered.filter(({ result }) => result.grade === filterGrade);
+  }
+  if (filterTheme !== 'all') {
+    filtered = filtered.filter(({ stock }) => stock.theme === filterTheme);
+  }
+  if (filterMcap !== 'all') {
+    filtered = filtered.filter(({ stock }) => {
+      if (filterMcap === 'micro') return stock.mcap <= 100;
+      if (filterMcap === 'small') return stock.mcap > 100 && stock.mcap <= 500;
+      if (filterMcap === 'mid') return stock.mcap > 500 && stock.mcap <= 2000;
+      if (filterMcap === 'large') return stock.mcap > 2000;
+      return true;
+    });
+  }
+
+  // スコア順にソート
+  filtered.sort((a, b) => b.result.score - a.result.score);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div style="padding:30px;background:#fff;border-radius:12px;text-align:center;color:#94a3b8;font-size:0.9rem;border:1px solid #a7f3d0;">該当する銘柄がありません。フィルターを変更するか銘柄を追加してください。</div>`;
+    document.getElementById('tbStockCount').textContent = `登録: ${tenbagStocks.length}件 / 表示: 0件`;
+    return;
+  }
+
+  container.innerHTML = "";
+  filtered.forEach(({ stock, result: r }) => {
+    const card = document.createElement('div');
+    card.className = `tb-card ${r.gradeClass}`;
+
+    const bc = barColor(r.score);
+
+    card.innerHTML = `
+      <div class="tb-header">
+        <div>
+          <div class="tb-name">${stock.code} ${stock.name}
+            <span class="tb-mcap-tag ${r.mcapClass}">${r.mcapTag} ${stock.mcap}億円</span>
+          </div>
+          <span class="tb-theme">${stock.theme}</span>
+          <span style="font-size:0.7rem;color:#94a3b8;margin-left:6px;">${W_MARKET_FRAMES[stock.market].name}</span>
+        </div>
+        <span class="tb-grade-badge ${r.gradeClass}">${r.grade}</span>
+      </div>
+      <div class="tb-potential">
+        テンバガー候補スコア: ${r.score}点 / 110点
+        <span style="font-size:0.78rem;color:#64748b;font-weight:400;margin-left:10px;">現在値 ${r.currentPrice.toLocaleString()}円 → 10倍目標 ${r.tenbaggerTarget.toLocaleString()}円（+${r.upsidePct.toFixed(0)}%）</span>
+      </div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width:${Math.min(100, r.score)}%;background:${bc}"></div></div>
+      <div class="tb-detail-grid">
+        <div class="tb-detail-item"><span class="label">売上成長率(3年)</span><span class="value">${stock.revGrowth3y}%</span></div>
+        <div class="tb-detail-item"><span class="label">営業利益成長率(3年)</span><span class="value">${stock.profitGrowth3y}%</span></div>
+        <div class="tb-detail-item"><span class="label">PER</span><span class="value">${stock.per === 0 ? '赤字' : stock.per + '倍'}</span></div>
+        <div class="tb-detail-item"><span class="label">PBR</span><span class="value">${stock.pbr}倍</span></div>
+        <div class="tb-detail-item"><span class="label">自己資本比率</span><span class="value">${stock.equityRatio}%</span></div>
+        <div class="tb-detail-item"><span class="label">直近1年上昇率</span><span class="value" style="color:${stock.return1y>=0?'#dc2626':'#2563eb'}">${stock.return1y>=0?'+':''}${stock.return1y}%</span></div>
+      </div>
+      <div class="tb-score-breakdown">
+        <div class="tb-score-row"><span class="label">① 成長性</span><span class="score">${r.breakdown.growth.score}/${r.breakdown.growth.max}点</span></div>
+        <div class="tb-score-row"><span class="label">② 規模・ポテンシャル</span><span class="score">${r.breakdown.size.score}/${r.breakdown.size.max}点</span></div>
+        <div class="tb-score-row"><span class="label">③ テーマ・事業モデル</span><span class="score">${r.breakdown.theme.score}/${r.breakdown.theme.max}点</span></div>
+        <div class="tb-score-row"><span class="label">④ 財務健全性</span><span class="score">${r.breakdown.finance.score}/${r.breakdown.finance.max}点</span></div>
+        <div class="tb-score-row"><span class="label">⑤ バリュエーション</span><span class="score">${r.breakdown.value.score}/${r.breakdown.value.max}点</span></div>
+        <div class="tb-score-row"><span class="label">⑥ 勢い</span><span class="score">${r.breakdown.momentum.score}/${r.breakdown.momentum.max}点</span></div>
+      </div>
+      <div style="margin-top:10px;font-size:0.8rem;color:#64748b;background:#f8fafc;padding:8px 10px;border-radius:6px;">
+        <b>メモ:</b> ${stock.note}
+      </div>
+      <div class="tb-timeline">
+        <span class="tb-timeline-chip">新規事業: ${stock.newBiz==='high'?'強':'中'}</span>
+        <span class="tb-timeline-chip">海外展開: ${stock.overseas==='high'?'高':'中'}</span>
+        <span class="tb-timeline-chip">参入障壁: ${stock.barrier==='high'?'高':'中'}</span>
+        <span class="tb-timeline-chip">営業CF: ${stock.ocf==='positive'?'黒字':'赤字'}</span>
+        <span class="tb-timeline-chip">出来高: ${stock.volumeUp==='yes'?'増加':'横這い'}</span>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById('tbStockCount').textContent = `登録: ${tenbagStocks.length}件 / 表示: ${filtered.length}件`;
+}
+
+function renderTenbagRanking() {
+  const container = document.getElementById('tbRankingContainer');
+  const ranked = tenbagStocks.map(s => ({ stock: s, result: calcTenbagScore(s) })).sort((a, b) => b.result.score - a.result.score);
+
+  let html = `<table class="hold-table"><tr><th>順位</th><th>銘柄</th><th>テーマ</th><th>規模</th><th>スコア</th><th>グレード</th><th>10倍目標</th><th>上昇余地</th></tr>`;
+  ranked.forEach(({ stock, result: r }, idx) => {
+    const gradeStyle = r.grade === 'TX' ? 'color:#7c3aed;font-weight:800;' : r.grade === 'TS' ? 'color:#dc2626;font-weight:700;' : r.grade === 'TA' ? 'color:#ea580c;font-weight:700;' : r.grade === 'TB' ? 'color:#ca8a04;font-weight:600;' : 'color:#2563eb;';
+    html += `<tr>
+      <td><b>${idx + 1}</b></td>
+      <td class="stock-name">${stock.code} ${stock.name}</td>
+      <td style="font-size:0.76rem;">${stock.theme}</td>
+      <td style="font-size:0.76rem;">${r.mcapTag}</td>
+      <td><b>${r.score}</b>点</td>
+      <td style="${gradeStyle}">${r.grade}</td>
+      <td>${r.tenbaggerTarget.toLocaleString()}円</td>
+      <td class="profit">+${r.upsidePct.toFixed(0)}%</td>
+    </tr>`;
+  });
+  html += `</table>`;
+  container.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// イベントハンドラ
+// ═══════════════════════════════════════════════════════════════
+
+function refreshWatch() {
+  if (jsonStockData && jsonStockData.watchData) {
+    renderSectorWatchWithRealData();
+  } else {
+    renderSectorWatch();
+  }
+}
+function refreshHold() { renderHoldingsTable(); }
+function refreshTenbag() { renderTenbagList(); }
+
+function switchWatchTab(tabId) {
+  document.querySelectorAll('#watchMode .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#watchMode .tab-pane').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active'); document.getElementById(tabId).classList.add('active');
+  if (tabId === 'watch-sectors') renderSectorWatch(); if (tabId === 'watch-backtest') renderBacktest();
+}
+function switchHoldTab(tabId) {
+  document.querySelectorAll('#holdMode .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#holdMode .tab-pane').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active'); document.getElementById(tabId).classList.add('active');
+  if (tabId === 'hold-settings') { renderSettings(); renderTrailSettings(); }
+}
+function switchTenbagTab(tabId) {
+  document.querySelectorAll('#tenbagMode .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#tenbagMode .tab-pane').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active'); document.getElementById(tabId).classList.add('active');
+  if (tabId === 'tb-list') renderTenbagList(); if (tabId === 'tb-ranking') renderTenbagRanking();
+}
+function toggleWatchLegend() { const el = document.getElementById('watchLegend'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+function toggleTenbagLegend() { const el = document.getElementById('tenbagLegend'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+
+function addWatchStock() {
+  const code = document.getElementById('wCode').value.trim(), name = document.getElementById('wName').value.trim();
+  if (!code || !name) { alert("コードと銘柄名は必須です"); return; }
+  watchStocks.push({ code, name, market: document.getElementById('wMarket').value, sectorGroup: document.getElementById('wSectorGroup').value, targetBuy: parseFloat(document.getElementById('wBuy').value) || 0, targetSell: parseFloat(document.getElementById('wSell').value) || 0, earnings: document.getElementById('wEarnings').value || fmtDate(new Date()), shares: parseInt(document.getElementById('wShares').value) || 0, cost: parseFloat(document.getElementById('wCost').value) || 0, basePrice: (parseFloat(document.getElementById('wBuy').value) || 5000) * 1.05 });
+  ['wCode','wName','wBuy','wSell','wShares','wCost'].forEach(id => document.getElementById(id).value = ""); refreshWatch(); alert(`${name} を監視銘柄に追加しました`);
+}
+function resetWatchStocks() {
+  if (!confirm("監視銘柄を初期状態に戻しますか？")) return;
+  watchStocks = [
+    { code: "6947", name: "図研",       market: "prime", sectorGroup: "tech", targetBuy: 4500, targetSell: 5500, earnings: "2025-11-10", shares: 100, cost: 4100, basePrice: 4950 },
+    { code: "6861", name: "キーエンス", market: "prime", sectorGroup: "tech", targetBuy: 65000,targetSell: 75000,earnings: "2025-10-28", shares: 0,   cost: 0,    basePrice: 68500 },
+    { code: "9432", name: "NTT",        market: "prime", sectorGroup: "tech", targetBuy: 140,  targetSell: 160,  earnings: "2025-11-08", shares: 0,   cost: 0,    basePrice: 148 },
+    { code: "7203", name: "トヨタ",     market: "prime", sectorGroup: "auto", targetBuy: 2800, targetSell: 3200, earnings: "2025-11-06", shares: 0,   cost: 0,    basePrice: 2980 },
+    { code: "4063", name: "信越化学",   market: "prime", sectorGroup: "materials", targetBuy: 18000,targetSell: 22000,earnings: "2025-10-25", shares: 0,   cost: 0,    basePrice: 19500 },
+    { code: "6178", name: "日本郵政",   market: "prime", sectorGroup: "shipping", targetBuy: 1300, targetSell: 1600, earnings: "2025-11-12", shares: 0,   cost: 0,    basePrice: 1450 },
+    { code: "9101", name: "日本郵船",   market: "prime", sectorGroup: "shipping", targetBuy: 4500, targetSell: 5500, earnings: "2025-10-30", shares: 0,   cost: 0,    basePrice: 4800 },
+    { code: "7011", name: "三菱重工",   market: "prime", sectorGroup: "machinery", targetBuy: 1800, targetSell: 2200, earnings: "2025-11-05", shares: 0,   cost: 0,    basePrice: 1950 },
+    { code: "5007", name: "昭和シェル", market: "prime", sectorGroup: "energy", targetBuy: 2800, targetSell: 3400, earnings: "2025-11-08", shares: 0,   cost: 0,    basePrice: 3100 },
+    { code: "2914", name: "JT",         market: "prime", sectorGroup: "food", targetBuy: 3200, targetSell: 3800, earnings: "2025-10-25", shares: 0,   cost: 0,    basePrice: 3500 },
+    { code: "8267", name: "イオン",     market: "prime", sectorGroup: "retail", targetBuy: 2800, targetSell: 3200, earnings: "2025-11-15", shares: 0,   cost: 0,    basePrice: 3000 },
+    { code: "4502", name: "武田薬品",   market: "prime", sectorGroup: "pharma", targetBuy: 4500, targetSell: 5200, earnings: "2025-10-28", shares: 0,   cost: 0,    basePrice: 4800 },
+    { code: "8801", name: "三菱地所",   market: "prime", sectorGroup: "realestate", targetBuy: 1200, targetSell: 1500, earnings: "2025-11-10", shares: 0,   cost: 0,    basePrice: 1350 },
+    { code: "1803", name: "清水建設",   market: "prime", sectorGroup: "construction", targetBuy: 1800, targetSell: 2200, earnings: "2025-11-05", shares: 0,   cost: 0,    basePrice: 2000 },
+    { code: "8058", name: "三菱商事",   market: "prime", sectorGroup: "trading", targetBuy: 5500, targetSell: 6500, earnings: "2025-11-08", shares: 0,   cost: 0,    basePrice: 6000 },
+    { code: "8306", name: "三菱UFJ",    market: "prime", sectorGroup: "finance", targetBuy: 1200, targetSell: 1500, earnings: "2025-11-12", shares: 0,   cost: 0,    basePrice: 1350 },
+  ];
+  refreshWatch();
+}
+
+function addHolding() {
+  const code = document.getElementById('hCode').value.trim(), name = document.getElementById('hName').value.trim(), buyDate = document.getElementById('hBuyDate').value, buyPrice = parseFloat(document.getElementById('hBuyPrice').value) || 0;
+  if (!code || !name || !buyDate || buyPrice <= 0) { alert("コード・銘柄名・買い日・買い値は必須です"); return; }
+  const shares = parseInt(document.getElementById('hShares').value) || 0;
+  const drift = (Math.random() - 0.3) * 0.15; const currentPrice = Math.round(buyPrice * (1 + drift));
+  const trailPct = getTrailPct({ code, sector: document.getElementById('hSector').value, market: document.getElementById('hMarket').value });
+  const trailPrice = Math.round(currentPrice * (1 - trailPct / 100));
+  holdings.push({ code, name, market: document.getElementById('hMarket').value, sector: document.getElementById('hSector').value, buyDate, buyPrice, shares, earnings: document.getElementById('hEarnings').value || fmtDate(new Date()), currentPrice, trailPrice });
+  ['hCode','hName','hBuyPrice','hShares'].forEach(id => document.getElementById(id).value = ""); refreshHold(); alert(`${name} を保有銘柄に追加しました`);
+}
+function resetHoldings() { if (!confirm("保有銘柄を初期状態に戻しますか？")) return; holdings = [{ code: "6947", name: "図研", market: "prime", sector: "ソフトウェア・SI", buyDate: "2025-11-15", buyPrice: 4692, shares: 100, earnings: "2025-11-10", currentPrice: 5780, trailPrice: 5530 },{ code: "4063", name: "信越化学", market: "prime", sector: "半導体・電子部品", buyDate: "2025-11-20", buyPrice: 18500, shares: 50, earnings: "2025-10-25", currentPrice: 19200, trailPrice: 17800 },{ code: "6178", name: "日本郵政", market: "prime", sector: "サービス", buyDate: "2025-11-25", buyPrice: 1380, shares: 200, earnings: "2025-11-12", currentPrice: 1420, trailPrice: 1350 }]; refreshHold(); }
+
+// テーマ別デフォルト値
+const TB_DEFAULTS_BY_THEME = {
+  "AI":            { revGrowth3y: 25, profitGrowth3y: 40, per: 25, pbr: 3.5, equityRatio: 50, return1y: 50, newBiz: "high", overseas: "high", barrier: "medium", ocf: "positive", volumeUp: "yes" },
+  "半導体":         { revGrowth3y: 30, profitGrowth3y: 50, per: 28, pbr: 4.0, equityRatio: 55, return1y: 60, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes" },
+  "創薬":           { revGrowth3y: 35, profitGrowth3y: 45, per: 35, pbr: 5.0, equityRatio: 60, return1y: 30, newBiz: "high", overseas: "high", barrier: "high", ocf: "negative", volumeUp: "yes" },
+  "再生医療":       { revGrowth3y: 40, profitGrowth3y: 55, per: 0,  pbr: 4.0, equityRatio: 55, return1y: 70, newBiz: "high", overseas: "high", barrier: "high", ocf: "negative", volumeUp: "yes" },
+  "宇宙":           { revGrowth3y: 20, profitGrowth3y: 35, per: 22, pbr: 2.8, equityRatio: 45, return1y: 45, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes" },
+  "クリーンエネ":    { revGrowth3y: 30, profitGrowth3y: 40, per: 18, pbr: 2.0, equityRatio: 40, return1y: 55, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes" },
+  "DX":             { revGrowth3y: 20, profitGrowth3y: 30, per: 30, pbr: 3.5, equityRatio: 50, return1y: 35, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes" },
+  "フィンテック":    { revGrowth3y: 22, profitGrowth3y: 35, per: 24, pbr: 2.8, equityRatio: 45, return1y: 40, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes" },
+  "その他":         { revGrowth3y: 15, profitGrowth3y: 25, per: 20, pbr: 2.5, equityRatio: 40, return1y: 25, newBiz: "medium", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "no" },
+};
+
+function autoFillTenbag() {
+  const code = document.getElementById('tbCode').value.trim();
+  if (!code) { alert("証券コードを入力してください"); return; }
+
+  // 既存データベースから検索
+  const found = tenbagStocks.find(s => s.code === code);
+  if (found) {
+    document.getElementById('tbName').value = found.name;
+    document.getElementById('tbMarket').value = found.market;
+    document.getElementById('tbTheme').value = found.theme;
+    document.getElementById('tbMcap').value = found.mcap;
+    document.getElementById('tbPrice').value = Math.round(found.basePrice);
+    document.getElementById('tbRevGrowth').value = found.revGrowth3y;
+    document.getElementById('tbProfitGrowth').value = found.profitGrowth3y;
+    document.getElementById('tbPER').value = found.per;
+    document.getElementById('tbPBR').value = found.pbr;
+    document.getElementById('tbEquity').value = found.equityRatio;
+    document.getElementById('tb1yReturn').value = found.return1y;
+    document.getElementById('tbNewBiz').value = found.newBiz;
+    document.getElementById('tbOverseas').value = found.overseas;
+    document.getElementById('tbBarrier').value = found.barrier;
+    document.getElementById('tbOCF').value = found.ocf;
+    document.getElementById('tbVolume').value = found.volumeUp;
+    alert(`${found.name}（${code}）のデータを自動入力しました。必要に応じて修正してください。`);
+  } else {
+    // テーマのデフォルト値で補完
+    const theme = document.getElementById('tbTheme').value || "その他";
+    const defs = TB_DEFAULTS_BY_THEME[theme] || TB_DEFAULTS_BY_THEME["その他"];
+    document.getElementById('tbRevGrowth').value = defs.revGrowth3y;
+    document.getElementById('tbProfitGrowth').value = defs.profitGrowth3y;
+    document.getElementById('tbPER').value = defs.per;
+    document.getElementById('tbPBR').value = defs.pbr;
+    document.getElementById('tbEquity').value = defs.equityRatio;
+    document.getElementById('tb1yReturn').value = defs.return1y;
+    document.getElementById('tbNewBiz').value = defs.newBiz;
+    document.getElementById('tbOverseas').value = defs.overseas;
+    document.getElementById('tbBarrier').value = defs.barrier;
+    document.getElementById('tbOCF').value = defs.ocf;
+    document.getElementById('tbVolume').value = defs.volumeUp;
+    alert(`コード ${code} はデータベースに見つかりませんでした。テーマ「${theme}」のデフォルト値を設定しました。銘柄名と時価総額を入力してください。`);
+  }
+}
+
+function toggleAdvancedFields() {
+  const el = document.getElementById('tbAdvancedFields');
+  const icon = document.getElementById('advToggleIcon');
+  if (el.style.display === 'none') { el.style.display = 'block'; icon.textContent = '▲'; }
+  else { el.style.display = 'none'; icon.textContent = '▼'; }
+}
+
+function clearTenbagForm() {
+  ['tbCode','tbName','tbMcap','tbPrice','tbRevGrowth','tbProfitGrowth','tbPER','tbPBR','tbEquity','tb1yReturn'].forEach(id => document.getElementById(id).value = "");
+  document.getElementById('tbMarket').value = 'prime';
+  document.getElementById('tbTheme').value = 'AI';
+  document.getElementById('tbNewBiz').value = 'high';
+  document.getElementById('tbOverseas').value = 'high';
+  document.getElementById('tbBarrier').value = 'high';
+  document.getElementById('tbOCF').value = 'positive';
+  document.getElementById('tbVolume').value = 'yes';
+}
+
+function addTenbagStock() {
+  const code = document.getElementById('tbCode').value.trim(), name = document.getElementById('tbName').value.trim();
+  if (!code || !name) { alert("コードと銘柄名は必須です"); return; }
+  const mcap = parseFloat(document.getElementById('tbMcap').value) || 500;
+  const price = parseFloat(document.getElementById('tbPrice').value) || 1000;
+  const basePrice = price;
+  tenbagStocks.push({
+    code, name,
+    market: document.getElementById('tbMarket').value,
+    theme: document.getElementById('tbTheme').value,
+    mcap: mcap,
+    revGrowth3y: parseFloat(document.getElementById('tbRevGrowth').value) || 0,
+    profitGrowth3y: parseFloat(document.getElementById('tbProfitGrowth').value) || 0,
+    per: parseFloat(document.getElementById('tbPER').value) || 0,
+    pbr: parseFloat(document.getElementById('tbPBR').value) || 0,
+    equityRatio: parseFloat(document.getElementById('tbEquity').value) || 0,
+    return1y: parseFloat(document.getElementById('tb1yReturn').value) || 0,
+    newBiz: document.getElementById('tbNewBiz').value,
+    overseas: document.getElementById('tbOverseas').value,
+    barrier: document.getElementById('tbBarrier').value,
+    ocf: document.getElementById('tbOCF').value,
+    volumeUp: document.getElementById('tbVolume').value,
+    basePrice: basePrice,
+    note: "ユーザー登録銘柄"
+  });
+  clearTenbagForm();
+  refreshTenbag(); alert(`${name} をテンバガー候補に追加しました`);
+}
+function resetTenbagStocks() {
+  if (!confirm("テンバガー候補を初期状態に戻しますか？")) return;
+  tenbagStocks = [
+    { code: "6947", name: "図研", market: "prime", theme: "AI", mcap: 800, revGrowth3y: 22, profitGrowth3y: 35, per: 18, pbr: 2.2, equityRatio: 55, return1y: 45, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 4950, note: "半導体向けCAD、AI活用で成長加速" },
+    { code: "6920", name: "レーザーテック", market: "prime", theme: "半導体", mcap: 3500, revGrowth3y: 35, profitGrowth3y: 55, per: 28, pbr: 5.5, equityRatio: 65, return1y: 80, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 12500, note: "半導体検査装置、世界シェア拡大" },
+    { code: "6146", name: "ディスコ", market: "prime", theme: "半導体", mcap: 28000, revGrowth3y: 30, profitGrowth3y: 45, per: 32, pbr: 8.0, equityRatio: 80, return1y: 60, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 75000, note: "半導体加工装置、寡的ポジション" },
+    { code: "4751", name: "サイバーエージェント", market: "prime", theme: "DX", mcap: 12000, revGrowth3y: 18, profitGrowth3y: 25, per: 35, pbr: 4.5, equityRatio: 50, return1y: 30, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 8500, note: "AI・ゲーム・メディア、多角化進行" },
+    { code: "3825", name: "リミックスポイント", market: "growth", theme: "クリーンエネ", mcap: 120, revGrowth3y: 45, profitGrowth3y: 60, per: 15, pbr: 1.8, equityRatio: 35, return1y: 120, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 850, note: "再エネ・データセンター、小型成長株" },
+    { code: "4587", name: "ペプチドリーム", market: "growth", theme: "創薬", mcap: 2500, revGrowth3y: 40, profitGrowth3y: 50, per: 45, pbr: 6.0, equityRatio: 70, return1y: 35, newBiz: "high", overseas: "high", barrier: "high", ocf: "negative", volumeUp: "yes", basePrice: 5200, note: "創薬プラットフォーム、大型製薬と提携多数" },
+    { code: "4586", name: "メドレックス", market: "growth", theme: "再生医療", mcap: 80, revGrowth3y: 50, profitGrowth3y: 70, per: 0, pbr: 3.5, equityRatio: 60, return1y: 90, newBiz: "high", overseas: "high", barrier: "high", ocf: "negative", volumeUp: "yes", basePrice: 1200, note: "iPS細胞関連、再生医療のフロントランナー" },
+    { code: "4523", name: "エーザイ", market: "prime", theme: "創薬", mcap: 15000, revGrowth3y: 25, profitGrowth3y: 40, per: 22, pbr: 3.8, equityRatio: 55, return1y: 25, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "no", basePrice: 8500, note: "アデュヘルム・レケンビ、世界的ブロックバスター" },
+    { code: "7011", name: "三菱重工", market: "prime", theme: "宇宙", mcap: 8000, revGrowth3y: 15, profitGrowth3y: 30, per: 20, pbr: 2.5, equityRatio: 45, return1y: 55, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 1950, note: "宇宙・防衛・エナジー、国策テーマ" },
+    { code: "9984", name: "ソフトバンクG", market: "prime", theme: "AI", mcap: 180000, revGrowth3y: 12, profitGrowth3y: 80, per: 12, pbr: 1.5, equityRatio: 40, return1y: 40, newBiz: "high", overseas: "high", barrier: "high", ocf: "positive", volumeUp: "yes", basePrice: 8500, note: "ARM上場恩恵、AI投資で再評価の可能性" },
+    { code: "6526", name: "ソシオネクスト", market: "prime", theme: "半導体", mcap: 300, revGrowth3y: 28, profitGrowth3y: 42, per: 22, pbr: 3.2, equityRatio: 50, return1y: 65, newBiz: "high", overseas: "high", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 3200, note: "半導体デザイン、ソニー・トヨタ系の成長株" },
+    { code: "6525", name: "PKSHA", market: "growth", theme: "AI", mcap: 180, revGrowth3y: 32, profitGrowth3y: 48, per: 25, pbr: 4.0, equityRatio: 55, return1y: 75, newBiz: "high", overseas: "medium", barrier: "medium", ocf: "positive", volumeUp: "yes", basePrice: 2800, note: "AIソリューション、自動化ニーズ拡大" },
+  ];
+  refreshTenbag();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 初期化
+// ═══════════════════════════════════════════════════════════════
+
+const today = fmtDate(new Date());
+document.getElementById('watchDate').textContent = "本日: " + today;
+document.getElementById('holdDate').textContent = "本日: " + today;
+document.getElementById('tbDate').textContent = "本日: " + today;
+document.getElementById('wEarnings').value = today;
+document.getElementById('hBuyDate').value = today;
+document.getElementById('hEarnings').value = today;
+
+renderSectorWatch();
+renderHoldingsTable();
+renderSettings();
+renderTrailSettings();
+renderTenbagList();
+
+// 計算ツール初期値
+document.getElementById('calcBuyPrice').value = 4692;
+document.getElementById('calcCurrentPrice').value = 5780;
+document.getElementById('calcTrailPrice').value = 5530;
+document.getElementById('calcBuyPrice2').value = 4692;
+document.getElementById('calcCurrentPrice2').value = 5780;
+document.getElementById('calcBuyPrice3').value = 4692;
+document.getElementById('calcHigh').value = 5780;
+document.getElementById('calcTrailPct').value = 7;
+calcPriceToPct(); calcPctToPrice(); calcTrail(); calcTargetFromProfit();
+
+// ══════════════════════════════════════════════════════════════
+// JSONデータ読み込み機能（yfinance連携）
+// ═══════════════════════════════════════════════════════════════
+
+let jsonStockData = null;  // 読み込んだJSONデータを保持
+
+function loadJsonData() {
+  // まず同じフォルダの stock_data.json をfetchで読み込む試行
+  fetch('stock_data.json')
+    .then(response => {
+      if (!response.ok) throw new Error('stock_data.json が見つかりません');
+      return response.json();
+    })
+    .then(data => {
+      jsonStockData = data;
+      showJsonStatus('✅ stock_data.json 読込完了 (' + data.generatedAt + ')', 'success');
+      applyJsonToWatch();
+      applyJsonToTenbag();
+    })
+    .catch(err => {
+      showJsonStatus('⚠️ ' + err.message + ' → ファイル選択ボタンから手動で選択してください', 'warning');
+    });
+}
+
+function handleJsonFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      jsonStockData = JSON.parse(e.target.result);
+      showJsonStatus('✅ ' + file.name + ' 読込完了 (' + jsonStockData.generatedAt + ')', 'success');
+      applyJsonToWatch();
+      applyJsonToTenbag();
+    } catch (err) {
+      showJsonStatus('❌ JSON解析エラー: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showJsonStatus(msg, type) {
+  const el = document.getElementById('jsonStatus') || document.getElementById('tbJsonStatus');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'inline-block';
+  if (type === 'success') { el.style.background = '#d1fae5'; el.style.color = '#065f46'; }
+  else if (type === 'warning') { el.style.background = '#fef3c7'; el.style.color = '#92400e'; }
+  else { el.style.background = '#fee2e2'; el.style.color = '#991b1b'; }
+}
+
+// 監視モードにJSON株価データを適用
+function applyJsonToWatch() {
+  if (!jsonStockData || !jsonStockData.watchData) return;
+
+  watchStocks.forEach(stock => {
+    const code = stock.code;
+    const data = jsonStockData.watchData[code];
+    if (data) {
+      // basePriceを現在値で更新（次回のモック計算に反映）
+      stock.basePrice = data.current;
+      // 銘柄データに実際の株価情報を付加
+      stock._realData = data;
+    }
+  });
+
+  // 業種別一覧を再描画（実データを使う）
+  renderSectorWatchWithRealData();
+}
+
+// テンバガーモードにJSON財務データを適用
+function applyJsonToTenbag() {
+  if (!jsonStockData || !jsonStockData.tenbagData) return;
+
+  tenbagStocks.forEach(stock => {
+    const code = stock.code;
+    const data = jsonStockData.tenbagData[code];
+    if (data) {
+      if (data.mcap) stock.mcap = data.mcap;
+      if (data.per !== undefined) stock.per = data.per;
+      if (data.pbr) stock.pbr = data.pbr;
+      if (data.equityRatio) stock.equityRatio = data.equityRatio;
+      if (data.revGrowth !== undefined) stock.revGrowth3y = data.revGrowth;
+      if (data.earningsGrowth !== undefined) stock.profitGrowth3y = data.earningsGrowth;
+      if (data.return1y !== undefined) stock.return1y = data.return1y;
+      if (data.current) stock.basePrice = data.current;
+      stock._realData = data;
+    }
+  });
+
+  renderTenbagList();
+  if (document.getElementById('tb-ranking').classList.contains('active')) {
+    renderTenbagRanking();
+  }
+}
+
+// 実データを使った監視モード描画
+function renderSectorWatchWithRealData() {
+  const container = document.getElementById('sectorContainer');
+  container.innerHTML = "";
+
+  const grouped = {};
+  Object.keys(SECTOR_GROUPS).forEach(k => grouped[k] = []);
+  watchStocks.forEach(s => { if (grouped[s.sectorGroup]) grouped[s.sectorGroup].push(s); });
+
+  let totalStocks = 0;
+  let gcAlerts = [];
+
+  Object.entries(SECTOR_GROUPS).forEach(([key, group]) => {
+    const stocks = grouped[key] || [];
+    totalStocks += stocks.length;
+    const section = document.createElement('div');
+    section.className = 'sector-section';
+
+    let statusClass, statusText;
+    if (stocks.length === 0) { statusClass = 'empty'; statusText = '⚠️ 未登録'; }
+    else if (stocks.length === 1) { statusClass = 'warn'; statusText = '⚠️ 不足（1銘柄）'; }
+    else { statusClass = 'ok'; statusText = `✅ OK（${stocks.length}銘柄）`; }
+
+    const header = document.createElement('div');
+    header.className = 'sector-header';
+    header.innerHTML = `
+      <div class="sector-title" style="border-left: 4px solid ${group.color}; padding-left: 10px;">
+        ${group.name}
+        <span class="sector-status ${statusClass}">${statusText}</span>
+      </div>
+      <div class="sector-count">推奨監視: 2〜4銘柄</div>
+    `;
+    section.appendChild(header);
+
+    const desc = document.createElement('div');
+    desc.className = 'sector-desc';
+    desc.textContent = group.desc;
+    section.appendChild(desc);
+
+    const grid = document.createElement('div');
+    grid.className = 'card-grid';
+
+    if (stocks.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;background:#f8fafc;border-radius:8px;text-align:center;color:#94a3b8;font-size:0.85rem;">このグループには監視銘柄が登録されていません。「➕ 銘柄追加」タブから追加してください。</div>`;
+    } else {
+      // 実データがある場合はそれを使い、ない場合はモック
+      const scored = stocks.map(s => {
+        if (s._realData) {
+          const r = s._realData;
+          // 実データからスコアを計算
+          const score = calcRealWatchScore(r, group, W_MARKET_FRAMES[s.market]);
+          const gradeInfo = getGradeFromScore(score);
+          return { stock: s, result: { ...r, score, ...gradeInfo, targets: calcTargets(r.current, group), pl: s.shares > 0 && s.cost > 0 ? Math.round((r.current - s.cost) * s.shares) : null } };
+        } else {
+          return { stock: s, result: calcWatchScore(s) };
+        }
+      }).sort((a, b) => b.result.score - a.result.score);
+
+      scored.forEach(({ stock, result: r }) => {
+        if (r.gc && (r.gc.status === 'crossed' || r.gc.status === 'near')) {
+          gcAlerts.push({ stock, gc: r.gc, current: r.current });
+        }
+
+        const changeSign = r.changeYen >= 0 ? "+" : "";
+        const changeClass = r.changeYen >= 0 ? "up" : "down";
+        const bc = barColor(r.score);
+        const gcStar = r.gc ? (r.gc.status === 'crossed' ? '🌟' : r.gc.status === 'near' ? '⭐' : '') : '';
+        const gcBadge = r.gc ? `<span class="gc-badge ${r.gc.badgeClass}">${r.gc.label}</span>` : '<span class="gc-badge far">GC計算中</span>';
+        const dataSource = stock._realData ? '<span style="font-size:0.65rem;color:#059669;margin-left:4px;">●実データ</span>' : '<span style="font-size:0.65rem;color:#94a3b8;margin-left:4px;">○モック</span>';
+
+        const card = document.createElement('div');
+        card.className = `stock-card ${r.gradeClass}`;
+        card.innerHTML = `
+          <div class="card-header">
+            <div>
+              <div class="code-name">${stock.code} ${stock.name} ${gcStar}${dataSource}</div>
+              <span class="market-tag">${W_MARKET_FRAMES[stock.market].name} ${gcBadge}</span>
+            </div>
+            <span class="grade-badge ${r.gradeClass}">${r.grade}</span>
+          </div>
+          <div class="price-row">
+            <span class="current-price">${r.current.toLocaleString()}円</span>
+            <span class="change ${changeClass}">${changeSign}${r.changeYen.toLocaleString()}円 (${changeSign}${r.changePct.toFixed(2)}%)</span>
+          </div>
+          <div class="score-section">
+            <div class="score-label"><span>押し目スコア</span><span>${r.score}点 / 110点</span></div>
+            <div class="score-bar-bg"><div class="score-bar-fill" style="width:${Math.min(100, r.score)}%;background:${bc}"></div></div>
+          </div>
+          <div class="target-row">
+            ${Object.entries(r.targets).map(([k,v]) => `<div class="target-chip"><span class="label">${k}</span><span class="value">${v.toLocaleString()}円</span></div>`).join("")}
+          </div>
+          ${r.pl !== null ? `<div style="margin-top:6px;font-size:0.78rem;color:${r.pl>=0?'#dc2626':'#2563eb'};font-weight:700;">含み損益: ${r.pl>=0?'+':''}${r.pl.toLocaleString()}円</div>` : ""}
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    section.appendChild(grid);
+    container.appendChild(section);
+  });
+
+  if (gcAlerts.length > 0) {
+    const alertDiv = document.createElement('div');
+    alertDiv.style.marginBottom = '14px';
+    alertDiv.innerHTML = gcAlerts.map(a => `
+      <div class="alert-box alert-gc" style="margin-bottom:6px;">
+        <b>${a.gc.label} ${a.stock.code} ${a.stock.name}</b>：現在値 ${a.current.toLocaleString()}円
+        ${a.gc.status === 'crossed' ? '（5日線が25日線を上抜け！）' : '（5日線が25日線に接近中）'}
+      </div>
+    `).join("");
+    container.insertBefore(alertDiv, container.firstChild);
+  }
+
+  document.getElementById('watchStockCount').textContent = `登録銘柄: ${totalStocks}件`;
+}
+
+// 実データから監視スコアを計算
+function calcRealWatchScore(r, group, market) {
+  let score = 0;
+
+  // ① 移動平均乖離（25点）
+  const dev25 = r.dev25 || 0;
+  const dt = group.dropThreshold * market.dropAdjust;
+  const dm = group.dropMax * market.dropAdjust;
+  let maScore = 0;
+  if (dev25 <= -dt * 1.25) maScore = 25;
+  else if (dev25 <= -dt * 0.75) maScore = 20;
+  else if (dev25 <= -dt * 0.25) maScore = 15;
+  else if (dev25 <= dt * 0.5) maScore = 10;
+  if (dev25 < -dm * 0.5) maScore = Math.max(0, maScore - 10);
+  score += maScore;
+
+  // ② RSI（20点）
+  const rsi = r.rsi || 50;
+  const rsiOs = group.rsiOversold;
+  let rsiScore = 0;
+  if (rsi <= rsiOs * 0.6) rsiScore = 20;
+  else if (rsi <= rsiOs) rsiScore = 18;
+  else if (rsi <= rsiOs + 10) rsiScore = 14;
+  else if (rsi <= rsiOs + 20) rsiScore = 8;
+  score += rsiScore;
+
+  // ③ ボリンジャー（20点）
+  const bbPos = r.bbPosition || 0.5;
+  let bbScore = 0;
+  if (bbPos <= 0.05) bbScore = 20;
+  else if (bbPos <= 0.15) bbScore = 16;
+  else if (bbPos <= 0.30) bbScore = 10;
+  else if (bbPos <= 0.50) bbScore = 5;
+  score += bbScore;
+
+  // ④ 高値下落（20点）
+  const dropFromHigh = r.dropFromHigh || 0;
+  let dropScore = 0;
+  if (dt <= dropFromHigh && dropFromHigh <= dm) dropScore = Math.min(20, Math.round(dropFromHigh / dm * 20));
+  else if (dropFromHigh > dm) dropScore = 5;
+  else if (dropFromHigh > 0) dropScore = Math.round(dropFromHigh / dt * 10);
+  score += dropScore;
+
+  // ⑤ 出来高（15点）
+  const volRatio = r.volRatio || 1.0;
+  const vt = group.volumeThreshold * market.volumeAdjust;
+  let volScore = 0;
+  if (volRatio >= vt * 1.5) volScore = 15;
+  else if (volRatio >= vt) volScore = 10;
+  else if (volRatio >= vt * 0.7) volScore = 5;
+  score += volScore;
+
+  // ⑥ GC（10点）
+  const ma5 = r.ma5 || r.current;
+  const ma25 = r.ma25 || r.current;
+  let gcScore = 0;
+  if (ma5 > ma25) {
+    const diff = (ma5 - ma25) / ma25 * 100;
+    if (diff > 0 && diff <= 1) gcScore = 5;  // 間近
+    else if (diff > 1) gcScore = 3;  // GC後
+  }
+  score += gcScore;
+
+  return score;
+}
+
+function getGradeFromScore(score) {
+  if (score >= 90) return { grade: "SX", gradeClass: "grade-sx" };
+  if (score >= 85) return { grade: "SSS", gradeClass: "grade-sss" };
+  if (score >= 80) return { grade: "SS", gradeClass: "grade-ss" };
+  if (score >= 75) return { grade: "S", gradeClass: "grade-s" };
+  if (score >= 60) return { grade: "A", gradeClass: "grade-a" };
+  if (score >= 40) return { grade: "B", gradeClass: "grade-b" };
+  if (score >= 25) return { grade: "C", gradeClass: "grade-c" };
+  return { grade: "-", gradeClass: "grade-none" };
+}
+
+function calcTargets(current, group) {
+  return {
+    "PER目標": Math.round(current * group.peTarget / 18),
+    "PBR目標": Math.round(current * group.pbTarget / 1.8),
+    "25日線": Math.round(current * 0.97),
+    "直近高値": Math.round(current * 1.18)
+  };
+}
+
+// ページ読み込み時にAPIからデータを自動取得
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(fetchApiData, 300);
+});
+
+// APIからデータを取得（サーバー連携）
+function fetchApiData() {
+  showJsonStatus('⏳ データ取得中...', 'warning');
+
+  fetch('stock_data.json')
+    .then(response => {
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('stock_data.json が見つかりません。fetch_data.py を実行してください。');
+        }
+        throw new Error('APIエラー: ' + response.status);
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (data.error) {
+        throw new Error(data.message || data.error);
+      }
+      jsonStockData = data;
+      const genTime = data.generatedAt || '不明';
+      showJsonStatus('✅ サーバーデータ読込完了 (' + genTime + ')', 'success');
+      applyJsonToWatch();
+      applyJsonToTenbag();
+    })
+    .catch(err => {
+      console.error('API取得失敗:', err);
+      showJsonStatus('⚠️ ' + err.message + ' → モックデータで表示中', 'warning');
+      // フォールバック: モックデータで表示
+      renderSectorWatch();
+      renderTenbagList();
+    });
+}
+
+// データファイル確認
+function checkDataFile() {
+  fetch('stock_data.json')
+    .then(r => { console.log('stock_data.json 存在確認OK'); return r.json(); })
+    .then(data => { console.log('最終更新:', data.generatedAt); })
+    .catch(err => { console.log('stock_data.json 未検出:', err); });
+}
+
+</script>
+</body>
+</html>
