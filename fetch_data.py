@@ -1,50 +1,54 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-株価・財務データ取得スクリプト
+株価・財務データ取得スクリプト (修正版)
 yfinanceからデータを取得し、stock_data.jsonに保存します。
+指標計算はPython側で完結し、JSは表示専用とします。
 
 使い方:
     python fetch_data.py
-
-cronで毎朝自動実行する例:
-    0 8 * * 1-5 cd /path/to/app && /usr/bin/python3 fetch_data.py >> /path/to/app/logs/fetch.log 2>&1
 """
 
 import yfinance as yf
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 import warnings
 warnings.filterwarnings('ignore')
 
-# 出力ファイル
 OUTPUT_FILE = os.path.join(os.path.dirname(__file__), 'stock_data.json')
 LOG_FILE = os.path.join(os.path.dirname(__file__), 'logs', 'fetch.log')
 
 # 監視銘柄リスト
 WATCH_STOCKS = [
     {"code": "6947.T", "name": "図研", "sectorGroup": "tech", "market": "prime"},
+    {"code": "6501.T", "name": "日立製作所", "sectorGroup": "tech", "market": "prime"},
+    {"code": "6702.T", "name": "富士通", "sectorGroup": "tech", "market": "prime"},
+    {"code": "4307.T", "name": "野村総合研究所", "sectorGroup": "tech", "market": "prime"},
+    {"code": "6758.T", "name": "ソニーグループ", "sectorGroup": "tech", "market": "prime"},
+    {"code": "7974.T", "name": "任天堂", "sectorGroup": "tech", "market": "prime"},
+    {"code": "4689.T", "name": "Zホールディングス", "sectorGroup": "tech", "market": "prime"},
+    {"code": "4755.T", "name": "楽天グループ", "sectorGroup": "tech", "market": "prime"},
     {"code": "6861.T", "name": "キーエンス", "sectorGroup": "tech", "market": "prime"},
     {"code": "9432.T", "name": "NTT", "sectorGroup": "tech", "market": "prime"},
-    {"code": "4063.T", "name": "信越化学", "sectorGroup": "semi", "market": "prime"},
+    {"code": "4063.T", "name": "信越化学", "sectorGroup": "materials", "market": "prime"},
     {"code": "6920.T", "name": "レーザーテック", "sectorGroup": "semi", "market": "prime"},
     {"code": "6146.T", "name": "ディスコ", "sectorGroup": "semi", "market": "prime"},
+    {"code": "6526.T", "name": "ソシオネクスト", "sectorGroup": "semi", "market": "prime"},
     {"code": "7203.T", "name": "トヨタ", "sectorGroup": "auto", "market": "prime"},
-    {"code": "7267.T", "name": "本田", "sectorGroup": "auto", "market": "prime"},
+    {"code": "7267.T", "name": "本田技研", "sectorGroup": "auto", "market": "prime"},
     {"code": "7011.T", "name": "三菱重工", "sectorGroup": "machinery", "market": "prime"},
     {"code": "6301.T", "name": "小松製作所", "sectorGroup": "machinery", "market": "prime"},
     {"code": "7013.T", "name": "IHI", "sectorGroup": "machinery", "market": "prime"},
     {"code": "8306.T", "name": "三菱UFJ", "sectorGroup": "finance", "market": "prime"},
-    {"code": "8411.T", "name": "みずほ", "sectorGroup": "finance", "market": "prime"},
-    {"code": "5007.T", "name": "昭和シェル", "sectorGroup": "energy", "market": "prime"},
+    {"code": "8411.T", "name": "みずほFG", "sectorGroup": "finance", "market": "prime"},
     {"code": "1605.T", "name": "INPEX", "sectorGroup": "energy", "market": "prime"},
     {"code": "9501.T", "name": "東京電力", "sectorGroup": "energy", "market": "prime"},
     {"code": "9101.T", "name": "日本郵船", "sectorGroup": "shipping", "market": "prime"},
     {"code": "9104.T", "name": "商船三井", "sectorGroup": "shipping", "market": "prime"},
     {"code": "9107.T", "name": "川崎汽船", "sectorGroup": "shipping", "market": "prime"},
-    {"code": "6178.T", "name": "日本郵政", "sectorGroup": "shipping", "market": "prime"},
+    {"code": "6178.T", "name": "日本郵政", "sectorGroup": "logistics", "market": "prime"},
     {"code": "8058.T", "name": "三菱商事", "sectorGroup": "trading", "market": "prime"},
     {"code": "8001.T", "name": "伊藤忠", "sectorGroup": "trading", "market": "prime"},
     {"code": "2914.T", "name": "JT", "sectorGroup": "food", "market": "prime"},
@@ -63,92 +67,135 @@ WATCH_STOCKS = [
 
 # テンバガー候補銘柄
 TENBAG_STOCKS = [
-    {"code": "6947.T", "name": "図研", "theme": "AI", "market": "prime"},
-    {"code": "6920.T", "name": "レーザーテック", "theme": "半導体", "market": "prime"},
-    {"code": "6146.T", "name": "ディスコ", "theme": "半導体", "market": "prime"},
-    {"code": "4751.T", "name": "サイバーエージェント", "theme": "DX", "market": "prime"},
-    {"code": "3825.T", "name": "リミックスポイント", "theme": "クリーンエネ", "market": "growth"},
-    {"code": "4587.T", "name": "ペプチドリーム", "theme": "創薬", "market": "growth"},
-    {"code": "4586.T", "name": "メドレックス", "theme": "再生医療", "market": "growth"},
-    {"code": "4523.T", "name": "エーザイ", "theme": "創薬", "market": "prime"},
-    {"code": "7011.T", "name": "三菱重工", "theme": "宇宙", "market": "prime"},
-    {"code": "9984.T", "name": "ソフトバンクG", "theme": "AI", "market": "prime"},
-    {"code": "6526.T", "name": "ソシオネクスト", "theme": "半導体", "market": "prime"},
-    {"code": "6525.T", "name": "PKSHA", "theme": "AI", "market": "growth"},
-    {"code": "4385.T", "name": "メルカリ", "theme": "DX", "market": "prime"},
-    {"code": "3939.T", "name": "カナミック", "theme": "DX", "market": "growth"},
-    {"code": "2158.T", "name": "フロンテオ", "theme": "AI", "market": "growth"},
-    {"code": "3992.T", "name": "オープン8", "theme": "AI", "market": "growth"},
-    {"code": "5575.T", "name": "GMOフィナンシャル", "theme": "フィンテック", "market": "growth"},
-    {"code": "4391.T", "name": "ブロードリーフ", "theme": "クリーンエネ", "market": "growth"},
-    {"code": "141A.T", "name": "ラクス", "theme": "DX", "market": "growth"},
-    {"code": "7354.T", "name": "DNS", "theme": "DX", "market": "growth"},
+    {"code": "4751.T", "name": "サイバーエージェント", "theme": "AI/広告", "market": "prime"},
+    {"code": "3825.T", "name": "リミックスポイント", "theme": "AI/データ", "market": "standard"},
+    {"code": "4587.T", "name": "ペプチドリーム", "theme": "創薬/バイオ", "market": "prime"},
+    {"code": "4586.T", "name": "メドレックス", "theme": "医療機器", "market": "growth"},
+    {"code": "9984.T", "name": "ソフトバンクG", "theme": "AI/半導体投資", "market": "prime"},
+    {"code": "6526.T", "name": "ソシオネクスト", "theme": "半導体設計", "market": "prime"},
+    {"code": "3993.T", "name": "PKSHA", "theme": "AI/ソフトウェア", "market": "growth"},
+    {"code": "4385.T", "name": "メルカリ", "theme": "フリマ/決済", "market": "prime"},
+    {"code": "6871.T", "name": "カナミック", "theme": "AI/画像認", "market": "growth"},
+    {"code": "4350.T", "name": "フロンテオ", "theme": "AI/医療", "market": "growth"},
+    {"code": "4078.T", "name": "オープン8", "theme": "AI/動画", "market": "growth"},
+    {"code": "7172.T", "name": "GMOフィナンシャル", "theme": "FX/仮想通貨", "market": "standard"},
+    {"code": "3673.T", "name": "ブロードリーフ", "theme": "AI/エンジニア", "market": "growth"},
+    {"code": "3929.T", "name": "ラクス", "theme": "AI/マーケ", "market": "growth"},
+    {"code": "2352.T", "name": "DNS", "theme": "AI/クラウド", "market": "standard"},
 ]
 
 
 def log(msg):
-    """ログ出力"""
     timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     line = f"[{timestamp}] {msg}"
     print(line)
-    # ログファイルにも書き込み
     os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
     with open(LOG_FILE, 'a', encoding='utf-8') as f:
         f.write(line + '\n')
 
 
-def fetch_price_data(ticker_symbol, name):
-    """株価テクニカルデータを取得"""
+def calc_rsi(prices, window=14):
+    """RSIを計算"""
+    if len(prices) < window + 1:
+        return 50.0
+    delta = prices.diff()
+    gain = delta.where(delta > 0, 0).rolling(window=window).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=window).mean()
+    rs = gain / loss
+    rsi = 100 - (100 / (1 + rs))
+    return float(rsi.iloc[-1]) if not (rsi.iloc[-1] != rsi.iloc[-1]) else 50.0
+
+
+def calc_ma(series, window):
+    """移動平均を計算"""
+    return series.rolling(window=window).mean()
+
+
+def fetch_stock_data(ticker_symbol, name):
+    """株価データと技術指標を一括取得"""
     try:
         ticker = yf.Ticker(ticker_symbol)
-        hist = ticker.history(period="3mo")
+        hist = ticker.history(period="6mo")
 
-        if hist.empty:
-            log(f"⚠️ {name}({ticker_symbol}): 株価データなし")
+        if hist.empty or len(hist) < 30:
+            log(f"⚠️ {name}({ticker_symbol}): データ不足")
             return None
 
-        current = float(hist['Close'].iloc[-1])
-        prev = float(hist['Close'].iloc[-2]) if len(hist) >= 2 else current
-        ma5 = float(hist['Close'].rolling(window=5).mean().iloc[-1])
-        ma25 = float(hist['Close'].rolling(window=25).mean().iloc[-1])
-        high_52w = float(hist['Close'].max())
-        low_52w = float(hist['Close'].min())
+        closes = hist['Close']
+        volumes = hist['Volume']
 
-        # RSI計算
-        delta = hist['Close'].diff()
-        gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-        loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-        rs = gain / loss
-        rsi_val = rs.iloc[-1]
-        rsi = float(100 - (100 / (1 + rsi_val))) if not (rsi_val != rsi_val) else 50  # NaNチェック
+        # 基本価格データ
+        current = float(closes.iloc[-1])
+        prev = float(closes.iloc[-2])
+        change_yen = round(current - prev, 1)
+        change_pct = round((current - prev) / prev * 100, 2)
+
+        # 移動平均
+        ma5 = calc_ma(closes, 5)
+        ma25 = calc_ma(closes, 25)
+        ma75 = calc_ma(closes, 75)
+
+        ma5_current = float(ma5.iloc[-1])
+        ma25_current = float(ma25.iloc[-1])
+        ma75_current = float(ma75.iloc[-1]) if not (ma75.iloc[-1] != ma75.iloc[-1]) else ma25_current
+
+        # 前日のMA（GC判定用）
+        ma5_prev = float(ma5.iloc[-2]) if len(ma5) >= 2 else ma5_current
+        ma25_prev = float(ma25.iloc[-2]) if len(ma25) >= 2 else ma25_current
+
+        # GC判定: 前日はMA5<MA25、当日はMA5>MA25
+        gc = (ma5_prev < ma25_prev) and (ma5_current > ma25_current)
+        gc_near = abs(ma5_current - ma25_current) / ma25_current < 0.02  # 2%以内で接近
+
+        # RSI
+        rsi = calc_rsi(closes)
 
         # ボリンジャーバンド
-        ma20 = float(hist['Close'].rolling(window=20).mean().iloc[-1])
-        std20 = float(hist['Close'].rolling(window=20).std().iloc[-1])
-        bb_upper = ma20 + 2 * std20
-        bb_lower = ma20 - 2 * std20
+        ma20 = closes.rolling(window=20).mean()
+        std20 = closes.rolling(window=20).std()
+        bb_upper = float(ma20.iloc[-1] + 2 * std20.iloc[-1])
+        bb_lower = float(ma20.iloc[-1] - 2 * std20.iloc[-1])
         bb_position = (current - bb_lower) / (bb_upper - bb_lower) if bb_upper != bb_lower else 0.5
 
+        # 高値・安値
+        high_52w = float(closes.max())
+        low_52w = float(closes.min())
+        high_20 = float(closes.tail(20).max())
+        drop_from_high = round((high_20 - current) / high_20 * 100, 2) if high_20 > 0 else 0
+
         # 出来高
-        vol_5d = float(hist['Volume'].tail(5).mean())
-        vol_20d = float(hist['Volume'].tail(20).mean())
-        vol_ratio = vol_5d / vol_20d if vol_20d > 0 else 1.0
+        vol_5d = float(volumes.tail(5).mean())
+        vol_20d = float(volumes.tail(20).mean())
+        vol_ratio = round(vol_5d / vol_20d, 2) if vol_20d > 0 else 1.0
+
+        # 25日線乖離率
+        dev25 = round((current - ma25_current) / ma25_current * 100, 2)
 
         return {
-            "current": round(current, 1),
+            "price": round(current, 1),
             "previous": round(prev, 1),
-            "changeYen": round(current - prev, 1),
-            "changePct": round((current - prev) / prev * 100, 2),
-            "ma5": round(ma5, 1),
-            "ma25": round(ma25, 1),
-            "ma75": round(float(hist['Close'].rolling(window=75).mean().mean()) if len(hist) >= 75 else ma25, 1),
+            "changeYen": change_yen,
+            "changePct": change_pct,
+            "ma5": round(ma5_current, 1),
+            "ma25": round(ma25_current, 1),
+            "ma75": round(ma75_current, 1),
+            "ma5Prev": round(ma5_prev, 1),
+            "ma25Prev": round(ma25_prev, 1),
+            "gc": gc,
+            "gcNear": gc_near,
+            "rsi": round(rsi, 1),
+            "bbUpper": round(bb_upper, 1),
+            "bbLower": round(bb_lower, 1),
+            "bbPosition": round(bb_position, 3),
+            "high20": round(high_20, 1),
+            "low20": round(float(closes.tail(20).min()), 1),
             "high52w": round(high_52w, 1),
             "low52w": round(low_52w, 1),
-            "rsi": round(rsi, 1),
-            "bbPosition": round(bb_position, 3),
-            "volRatio": round(vol_ratio, 2),
-            "dev25": round((current - ma25) / ma25 * 100, 2),
-            "dropFromHigh": round((high_52w - current) / high_52w * 100, 2),
+            "dropFromHigh": drop_from_high,
+            "vol5d": round(vol_5d, 0),
+            "vol20d": round(vol_20d, 0),
+            "volRatio": vol_ratio,
+            "dev25": dev25,
         }
     except Exception as e:
         log(f"❌ {name}({ticker_symbol}): {str(e)[:80]}")
@@ -173,7 +220,6 @@ def fetch_financial_data(ticker_symbol, name):
 
         rev_growth = info.get('revenueGrowth', 0) or 0
         earnings_growth = info.get('earningsGrowth', 0) or 0
-        operating_cf = info.get('operatingCashflow', 0) or 0
 
         hist = ticker.history(period="1y")
         if len(hist) >= 2:
@@ -188,7 +234,6 @@ def fetch_financial_data(ticker_symbol, name):
             "equityRatio": equity_ratio,
             "revGrowth": round(rev_growth * 100, 1) if rev_growth else 0,
             "earningsGrowth": round(earnings_growth * 100, 1) if earnings_growth else 0,
-            "operatingCF": operating_cf,
             "return1y": return_1y,
         }
     except Exception as e:
@@ -198,7 +243,7 @@ def fetch_financial_data(ticker_symbol, name):
 
 def main():
     log("=" * 50)
-    log("株価・財務データ取得開始")
+    log("株価・財務データ取得開始 (修正版)")
     log("=" * 50)
 
     result = {
@@ -208,25 +253,27 @@ def main():
     }
 
     # 監視銘柄
-    log(f"📊 監視銘柄 {len(WATCH_STOCKS)}社の株価データを取得中...")
+    log(f"📊 監視銘柄 {len(WATCH_STOCKS)}社の株価データを得中...")
     success_watch = 0
     for stock in WATCH_STOCKS:
-        data = fetch_price_data(stock['code'], stock['name'])
+        data = fetch_stock_data(stock['code'], stock['name'])
+        fin = fetch_financial_data(stock['code'], stock['name'])
         if data:
             result["watchData"][stock['code'].replace('.T', '')] = {
                 **data,
                 "name": stock['name'],
                 "sectorGroup": stock['sectorGroup'],
                 "market": stock['market'],
+                **(fin or {}),
             }
             success_watch += 1
     log(f"✅ 監視銘柄: {success_watch}/{len(WATCH_STOCKS)}社取得成功")
 
     # テンバガー候補
-    log(f"🚀 テンガー候補 {len(TENBAG_STOCKS)}社のデータを取得中...")
+    log(f"🚀 テンバガー候補 {len(TENBAG_STOCKS)}社のデータを取得中...")
     success_tenbag = 0
     for stock in TENBAG_STOCKS:
-        price_data = fetch_price_data(stock['code'], stock['name'])
+        price_data = fetch_stock_data(stock['code'], stock['name'])
         fin_data = fetch_financial_data(stock['code'], stock['name'])
         if price_data or fin_data:
             result["tenbagData"][stock['code'].replace('.T', '')] = {
