@@ -1,0 +1,41 @@
+name: Update Stock Data
+
+on:
+  schedule:
+    # 平日（月〜金）の日本時間8:00に実行（UTC 23:00前日）
+    - cron: '0 23 * * 0-4'
+  workflow_dispatch:  # 手動実行も可能
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install yfinance pandas
+
+      - name: Fetch stock data
+        run: python fetch_data.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add stock_data.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Update stock data - $(date +'%Y-%m-%d %H:%M')"
+            git push
+          fi
